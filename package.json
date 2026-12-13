@@ -1,8 +1,8 @@
 {
   "name": "tmail",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "T-Mail — Trust Email. A multilingual local mailbox demo with simulated badges, Plus Undo Send, selective recall and recipient checks.",
+  "description": "T-Mail: a public demo of controlled recall and free domain verification, with browser-saved fictional mail.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -10,6 +10,13 @@
   },
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "test": "node --test"
+    "test": "node --test tests/*.test.mjs",
+    "test:unit": "node --test tests/*.test.mjs",
+    "test:e2e": "playwright test",
+    "capture:demo": "node scripts/capture-demo.mjs",
+    "build:pages": "node scripts/build-pages.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1"
   }
 }

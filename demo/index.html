@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="T-Mail — Trust Email. Open-source multilingual mailbox demo with Plus previews for extended Undo Send, selective recall and recipient checks. Fictional mail only.">
-  <title>T-Mail — Trust Email · Local demo</title>
+  <title>T-Mail · Recall & verification demo</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" type="module">
@@ -15,11 +15,11 @@
 </head>
 <body data-theme="system">
   <a class="skip-link" href="#mail-content" data-i18n="skipMailbox">Skip to mailbox</a>
-  <div class="prototype-banner">
+  <div class="prototype-banner demo-ribbon">
   <span class="status-dot" aria-hidden="true">
   </span>
-  <strong data-i18n="bannerTitle">Local concept demo</strong>
-  <span data-i18n="bannerDetail">Synthetic messages. No email is sent. Changes reset on refresh.</span>
+  <strong data-i18n="bannerTitle">DEMO</strong>
+  <span data-i18n="bannerDetail">Fictional mail. Nothing is sent. Demo data is saved in this browser.</span>
   </div>
   <noscript>
   <p>This interactive prototype needs JavaScript. It contains fictional messages and has no real email service.</p>
@@ -60,8 +60,24 @@
   </div>
   </div>
   </section>
+    <section class="wedge-actions" aria-label="Try the two core ideas">
+      <button id="try-recall" class="primary-button" type="button" data-i18n="tryRecall">Try recall in 30 seconds</button>
+      <a id="verify-domain" class="secondary-button" href="./verify.html" data-i18n="verifyDomain">Verify a domain · free</a>
+      <a class="text-button service-link" href="./service.html" data-i18n="realService">What a real service needs</a>
+      <p data-i18n="wedgeNote">Recall is simulated. Domain verification checks a real DNS record and never proves personal identity.</p>
+    </section>
+    <section id="storage-notice" class="storage-notice" aria-label="Browser storage">
+      <span id="persistence-status" role="status" data-i18n="savingLocal">Saving on this device</span>
+      <button id="reset-demo" class="text-button" type="button" data-i18n="resetDemo">Reset demo data</button>
+      <div id="storage-conflict" hidden>
+        <p id="storage-conflict-text" lang="en"></p>
+        <button id="reload-saved" class="secondary-button" type="button" data-i18n="loadSaved">Load saved version</button>
+        <button id="keep-this-tab" class="secondary-button" type="button" data-i18n="keepTab">Keep this tab instead</button>
+      </div>
+    </section>
+    <button id="mobile-navigation" class="secondary-button mobile-navigation" type="button" aria-expanded="false" aria-controls="mail-sidebar" data-i18n="mailboxControls">Mailbox controls</button>
     <section class="mail-app" aria-label="Interactive email concept" data-i18n-label="interactiveConcept">
-      <aside class="sidebar" aria-label="Mailbox controls" data-i18n-label="mailboxControls">
+      <aside class="sidebar" id="mail-sidebar" aria-label="Mailbox controls" data-i18n-label="mailboxControls">
         <div class="account-card">
   <span class="avatar avatar-self" aria-hidden="true">A</span>
   <div class="account-copy">
@@ -80,6 +96,9 @@
   <button type="button" id="plus-tools" class="plus-tools"></button>
         <nav id="folder-nav" class="folder-nav" aria-label="Mailbox folders" data-i18n-label="mailboxFolders">
   </nav>
+        <details class="more-mail-tools">
+          <summary data-i18n="moreMailTools">More mailbox tools</summary>
+          <nav id="more-folder-nav" aria-label="More folders"></nav>
         <div class="sidebar-heading">
   <strong data-i18n="folders">Folders</strong>
   <button type="button" id="new-folder" class="small-button" data-i18n="add">Add</button>
@@ -100,6 +119,7 @@
   <button type="button" id="help-button" data-i18n="help">Help & shortcuts</button>
   <a href="https://github.com/arindamsarkar/T-Mail/issues" target="_blank" rel="noopener noreferrer" data-i18n="feedback">Give feedback ↗</a>
   </div>
+        </details>
         <details class="identity-lab">
   <summary data-i18n="badgePlayground">BADGE PLAYGROUND</summary>
   <span class="small-pill" data-i18n="simulated">SIMULATED</span>
@@ -111,8 +131,8 @@
   </select>
   <label for="plan-select" data-i18n="membershipPreview">Membership preview</label>
   <select id="plan-select">
-  <option value="free" data-i18n="freePlan">Free · gray badge</option>
-  <option value="plus" data-i18n="plusPlan">Plus · blue glow</option>
+  <option value="free" data-i18n="freePlan">Free · basic tools</option>
+  <option value="plus" data-i18n="plusPlan">Plus · extra tools</option>
   </select>
   <button type="button" class="status-preview" id="account-status">
   <span id="status-preview-badge" aria-hidden="true">
@@ -123,13 +143,13 @@
   </details>
         <div class="local-note">
   <strong data-i18n="localTitle">Only in this tab</strong>
-  <span data-i18n="localDescription">No analytics, remote requests, or persistent message storage.</span>
+  <span data-i18n="localDescription">Demo text is saved on this device. Use fictional information.</span>
   </div>
       </aside>
       <div class="mailbox" id="mail-content" tabindex="-1">
         <header class="mailbox-toolbar">
   <div>
-  <h2 id="folder-title">Inbox</h2>
+  <h2 id="folder-title" tabindex="-1">Inbox</h2>
   <span id="message-count">
   </span>
   </div>
@@ -162,10 +182,11 @@
   <button type="button" id="organize-button" data-i18n="organize">Move / label</button>
   <button type="button" id="undo-button" class="undo-button" data-i18n="undo">Undo</button>
   </div>
+        <p id="list-keyboard-help" class="sr-only" data-i18n="listKeys">Use Up and Down to browse messages, Enter to open.</p>
         <div class="mailbox-body">
   <div class="message-list" id="message-list" aria-label="Messages" data-i18n-label="messages">
   </div>
-  <article class="message-reader" id="message-reader" aria-labelledby="message-subject">
+  <article class="message-reader" id="message-reader" tabindex="-1" aria-labelledby="message-subject">
   <div class="reader-topline">
   <span class="reader-category" id="reader-category">
   </span>
@@ -174,6 +195,7 @@
   <button type="button" id="star-message" class="icon-button" aria-label="Star this message">☆</button>
   </div>
   </div>
+  <button type="button" id="back-to-list" class="secondary-button" data-i18n="backList">Back to messages</button>
   <h2 id="message-subject" dir="auto">
   </h2>
   <div class="sender-line">
@@ -224,7 +246,7 @@
   <div>
   <span>01</span>
   <h3 data-i18n="principle1Title">Verification, explained</h3>
-  <p data-i18n="principle1Body">Gray and blue show the same simulated identity status. Blue adds a membership style.</p>
+  <p data-i18n="principle1Body">Verification is free. Every plan has the same badge. Plus adds useful features only.</p>
   </div>
   <div>
   <span>02</span>
@@ -246,6 +268,7 @@
   <button type="button" id="resume-draft" class="resume-draft" hidden data-i18n="resumeDraft">Resume draft</button>
 
   <dialog id="compose-dialog" class="dialog compose-dialog" aria-labelledby="compose-title">
+    <div class="demo-ribbon dialog-ribbon" data-i18n="dialogDemo">DEMO · no real email is sent</div>
     <header class="dialog-header">
   <div>
   <div class="eyebrow" data-i18n="composeEyebrow">LOCAL DEMO DRAFT</div>
@@ -257,7 +280,7 @@
   <button type="button" id="close-compose" class="icon-button" data-i18n-label="closeCompose" data-i18n-title="closeCompose" title="Save & close">×</button>
   </div>
   </header>
-    <p class="dialog-intro" data-i18n="composeIntro">Use any language or emoji. Nothing is sent or kept after refresh. Please do not enter private information.</p>
+    <p class="dialog-intro" data-i18n="composeIntro">Use any language or emoji. Demo drafts are saved in this browser; nothing is sent. Please do not enter private information.</p>
     <form id="compose-form">
       <div class="recipient-field">
   <label for="draft-recipient" data-i18n="to">To</label>
@@ -391,6 +414,7 @@
   </dialog>
 
   <dialog id="badge-dialog" class="dialog" aria-labelledby="badge-dialog-title">
+    <div class="demo-ribbon dialog-ribbon" data-i18n="dialogDemo">DEMO · no real email is sent</div>
   <header class="dialog-header">
   <div>
   <div class="eyebrow" data-i18n="detailsEyebrow">TRANSPARENCY BY DESIGN</div>
@@ -407,8 +431,8 @@
   </dd>
   </div>
   <div>
-  <dt data-i18n="membership">Membership</dt>
-  <dd id="badge-membership">
+  <dt data-i18n="verificationCost">Verification cost</dt>
+  <dd id="badge-cost">
   </dd>
   </div>
   </dl>
@@ -418,6 +442,7 @@
   <button class="primary-button full-width" type="button" data-close-dialog="badge-dialog" data-i18n="gotIt">Got it</button>
   </dialog>
   <dialog id="utility-dialog" class="dialog utility-dialog" aria-labelledby="utility-title">
+    <div class="demo-ribbon dialog-ribbon" data-i18n="dialogDemo">DEMO · no real email is sent</div>
   <header class="dialog-header">
   <h2 id="utility-title">
   </h2>
@@ -430,3 +455,4 @@
   </section>
 </body>
 </html>
+

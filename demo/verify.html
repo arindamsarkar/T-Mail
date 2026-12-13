@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://cloudflare-dns.com; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="A free, real DNS TXT check in the T-Mail demo. Domain control is separate from identity and membership.">
+  <title>T-Mail · Domain control · Demo</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./verify.css">
+  <script src="./verify-page.js" type="module"></script>
+</head>
+<body>
+  <a href="#main" class="skip-link" data-v="skip">Skip to domain verification</a>
+  <div class="demo-ribbon" role="note"><strong data-v="demo">DEMO</strong><span data-v="demoNote">No email service or verified account is created.</span></div>
+  <header class="page-header">
+    <a href="./" class="brand" dir="ltr">T-Mail <small>Trust Email</small></a>
+    <label class="language"><span data-v="language">Language</span><select id="verify-language"><option value="en" lang="en">English</option><option value="ar" lang="ar">العربية</option><option value="ur" lang="ur">اردو</option></select></label>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="intro">
+      <p class="eyebrow" data-v="eyebrow">FREE VERIFICATION · REAL DNS LOOKUP</p>
+      <h1 data-v="title">Show control of your domain.</h1>
+      <p class="lead" data-v="lead">Publish a fresh TXT record, then check it with Cloudflare’s public DNS resolver. Verification is free. Plus never changes the result.</p>
+      <p class="boundary" data-v="boundary">This checks a domain’s DNS control, not a person’s identity. The result belongs to this browser session; it is not an account credential or an email badge.</p>
+    </section>
+    <noscript><p>This DNS check needs JavaScript. No lookup runs without it.</p></noscript>
+    <section class="card" aria-labelledby="domain-heading">
+      <h2 id="domain-heading"><span class="step" aria-hidden="true">1</span><span data-v="step1">Choose a domain you control</span></h2>
+      <form id="domain-form" novalidate>
+        <label for="domain" data-v="domainLabel">Domain name</label>
+        <div class="input-row"><input id="domain" name="domain" type="text" inputmode="url" dir="ltr" placeholder="your-domain.com" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="1000" aria-describedby="domain-hint"><button type="submit" id="generate-challenge" data-v="generate">Create TXT challenge</button></div>
+        <p id="domain-hint" class="hint" data-v="domainHint">Enter a hostname, without https://, a port, or a path. International names are shown in ASCII (Punycode) to make the queried name explicit.</p>
+      </form>
+    </section>
+    <section class="card" id="challenge-card" aria-labelledby="challenge-heading" hidden>
+      <h2 id="challenge-heading" tabindex="-1"><span class="step" aria-hidden="true">2</span><span data-v="step2">Add this public TXT record</span></h2>
+      <p><span data-v="forDomain">For domain:</span> <bdi id="challenge-domain" dir="ltr"></bdi></p>
+      <dl class="record-details"><div><dt data-v="recordType">Type</dt><dd dir="ltr">TXT</dd></div><div><dt data-v="recordTtl">Suggested TTL</dt><dd><span dir="ltr">300</span> <span data-v="seconds">seconds</span></dd></div></dl>
+      <label for="record-name" data-v="recordName">Full record name</label>
+      <div class="input-row"><input id="record-name" readonly dir="ltr" spellcheck="false"><button type="button" class="secondary" data-copy="record-name" data-v="copyName">Copy name</button></div>
+      <label for="record-value" data-v="recordValue">TXT value</label>
+      <textarea id="record-value" rows="3" readonly dir="ltr" spellcheck="false"></textarea>
+      <button type="button" class="secondary" data-copy="record-value" data-v="copyValue">Copy TXT value</button>
+      <p class="hint" data-v="dnsHint">If your DNS provider adds the domain automatically, use _tmail-challenge as the record name. Add a new TXT record; keep your other records. The value is public, so never put a password or an identity document here.</p>
+      <p class="hint"><span data-v="challengeExpires">Challenge expires:</span> <time id="challenge-expiry"></time></p>
+      <p class="hint" data-v="sessionHint">Keep this tab open while updating DNS. Refreshing clears this challenge and its result. DNS propagation and caching can delay a match.</p>
+      <div class="privacy-note">
+        <h3 data-v="beforeCheck">Before the lookup</h3>
+        <p data-v="privacy">Clicking Check sends the TXT record hostname and your network IP address to Cloudflare. DNS records are public. This page sends no mailbox text, identity documents, cookies, or account credentials.</p>
+        <label class="consent"><input type="checkbox" id="lookup-consent"><span data-v="consent">I understand and want to query Cloudflare for this domain.</span></label>
+      </div>
+      <button id="check-domain" type="button" disabled data-v="check">Check domain control</button>
+    </section>
+    <p id="verify-status" class="status" role="status" aria-live="polite" aria-atomic="true"></p>
+    <section id="verification-result" class="card result" aria-labelledby="result-heading" hidden>
+      <h2 id="result-heading"><span class="verified-mark" aria-hidden="true">✓</span><span data-v="verified">Domain control verified</span></h2>
+      <p><bdi id="verified-domain" dir="ltr"></bdi></p>
+      <dl class="evidence"><div><dt data-v="provider">Resolver</dt><dd dir="ltr">Cloudflare 1.1.1.1</dd></div><div><dt data-v="checkedAt">Observed at</dt><dd><time id="checked-at"></time></dd></div><div><dt data-v="freshUntil">Recheck after</dt><dd><time id="fresh-until"></time></dd></div></dl>
+      <p data-v="evidenceMeaning">This browser observed the exact fresh challenge in a TXT answer for this domain. It does not establish a legal identity, mailbox ownership, message safety, or control of other domains.</p>
+      <p class="hint" data-v="evidenceLimit">The result is kept in memory for up to 15 minutes. A modified browser can falsify its own display. A real service needs server-issued challenges, account binding and signed verification records before recipients can trust a badge.</p>
+    </section>
+    <footer class="page-footer">
+      <a href="./" data-v="back">← Back to the mail demo</a>
+      <a href="./service.html" data-v="service">What a real service still needs</a>
+      <a href="https://developers.cloudflare.com/1.1.1.1/encryption/dns-over-https/make-api-requests/dns-json/" target="_blank" rel="noopener noreferrer" data-v="providerDocs">Cloudflare DNS API documentation ↗</a>
+      <p class="hint" data-v="translationNote">This page has English, Arabic and Urdu draft translations. Community language review is welcome.</p>
+    </footer>
+  </main>
+</body>
+</html>

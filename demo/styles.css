@@ -867,16 +867,6 @@ h1 {
   stroke:#536780;
   stroke-width:2.5
 }
-.premium .badge-shape {
-  fill:#3274f6;
-  stroke:#5d92ff
-}
-.premium .badge-check {
-  stroke:white
-}
-.premium {
-  filter:drop-shadow(0 0 4px #4890ff77)
-}
 .verification-badge.is-small {
   width:17px;
   height:17px;
@@ -1984,4 +1974,98 @@ body>* {
 .copy-status {
   color:var(--muted);
   font-weight:600
+}
+
+
+/* The focused demo keeps recall and free verification in front of mailbox extras. */
+.prototype-banner {position:sticky;inset-block-start:0;z-index:30;min-height:38px}
+.demo-ribbon {font-weight:600;letter-spacing:.02em}
+.dialog-ribbon {position:sticky;inset-block-start:0;z-index:5;margin:-25px -25px 18px;padding:10px 25px;background:var(--blue-soft);color:var(--ink);font-size:12px;border-block-end:1px solid var(--border)}
+.wedge-actions {display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-block:-12px 22px}
+.wedge-actions a {text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.wedge-actions>p {flex-basis:100%;margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+.storage-notice {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-block:0 12px;padding:10px 16px;border:1px solid var(--border);border-radius:12px;font-size:12px;background:var(--soft)}
+.storage-warning {border-color:#b57228}
+#storage-conflict {flex-basis:100%;line-height:1.6}
+#storage-conflict button {margin-block:4px;margin-inline-end:6px}
+.more-mail-tools {margin-block:16px 10px;font-size:12px}
+.more-mail-tools summary {cursor:pointer;font-weight:600;padding-block:10px}
+.more-mail-tools .sidebar-tools {display:flex;flex-direction:column;align-items:stretch}
+.mobile-navigation,#back-to-list {display:none}
+.message-checkbox {margin-inline:0 5px}
+.verification-badge.standard .badge-shape {fill:#d7e7e1;stroke:#4b8070}
+.verification-badge.standard .badge-check {stroke:#205a48}
+.verification-badge {filter:none}
+.message-row:focus-within {outline:2px solid var(--blue);outline-offset:-2px}
+.message-item:focus-visible {outline:0}
+.message-item-head,.copy-row,.dialog-header {min-width:0}
+.copy-row {flex-wrap:wrap}
+.copy-row label,.copy-row bdi,.utility-stack,.utility-row {min-width:0;overflow-wrap:anywhere}
+button,a,input,select,textarea {touch-action:manipulation}
+button.verification-badge {min-width:32px;min-height:32px}
+[dir=rtl] .intro h1,[dir=rtl] .eyebrow,[dir=rtl] .concept-tag {letter-spacing:normal}
+[dir=rtl] .message-checkbox {margin-inline:0 5px}
+[dir=rtl] .message-item-date {direction:ltr;unicode-bidi:isolate}
+[dir=rtl] .dialog-controls {direction:ltr}
+[dir=rtl] .fmt-align-start {text-align:start}
+[dir=rtl] .fmt-align-end {text-align:end}
+.service-main {max-width:850px;margin:0 auto;padding:30px 22px 64px;line-height:1.75}
+.service-main h1 {font-size:clamp(28px,5vw,44px);line-height:1.2}
+.service-main section {margin-block:28px}
+.service-main table {width:100%;border-collapse:collapse}
+.service-main th,.service-main td {padding:12px;text-align:start;border-block-end:1px solid var(--border);vertical-align:top}
+.service-main nav {display:flex;flex-wrap:wrap;gap:18px}
+@media(max-width:620px) {
+  html {scroll-padding-block-start:58px}
+  .prototype-banner {font-size:12px;padding:8px 12px;gap:7px}
+  .prototype-banner>span:last-child {font-size:11px;padding:0;line-height:1.4}
+  .wedge-actions {gap:8px;margin-block:0 16px}
+  .wedge-actions>.primary-button,.wedge-actions>.secondary-button {flex:1 1 150px;min-height:46px;font-size:13px}
+  .wedge-actions>p {font-size:12px}
+  .wedge-actions>.service-link {padding-inline:0;font-size:12px}
+  .site-header {padding-block:12px}
+  .site-header button,.language-control select {min-height:44px;font-size:12px}
+  .intro {margin-block:10px 20px}
+  .intro h1 {font-size:29px;line-height:1.22}
+  .storage-notice {padding:8px 12px}
+  .storage-notice button {min-height:40px;font-size:12px}
+  .mobile-navigation {display:block;width:100%;min-height:44px;margin-block:0 8px}
+  .sidebar {display:none;grid-template-columns:minmax(0,1fr) auto}
+  .sidebar.mobile-open {display:grid}
+  .sidebar .more-mail-tools,.sidebar .local-note {grid-column:1/-1;min-width:0}
+  .sidebar .more-mail-tools .folder-button {width:100%;min-width:0;justify-content:flex-start}
+  .folder-nav {flex-wrap:wrap;overflow:visible}
+  .folder-button {min-height:44px}
+  .identity-lab,.sidebar-tools,.more-mail-tools {font-size:13px}
+  .mailbox-body {display:block;min-height:0}
+  .message-list {min-height:0;max-height:none;overflow:visible}
+  .message-reader {display:none;min-height:0;padding:20px 16px}
+  .mail-app[data-mobile-view=reader] .message-list {display:none}
+  .mail-app[data-mobile-view=reader] .message-reader {display:block}
+  .mail-app[data-mobile-view=reader] .bulk-toolbar,.mail-app[data-mobile-view=reader] .categories {display:none}
+  #back-to-list {display:block;min-height:44px;margin-block:0 16px}
+  .message-reader h2 {font-size:22px}
+  .message-item {min-height:88px;padding:14px 10px;font-size:13px}
+  .message-item-sender {font-size:13px}
+  .message-item-subject {font-size:14px}
+  .message-item-snippet {font-size:12px}
+  .message-checkbox {width:20px;height:20px;margin-block-start:18px;min-width:20px}
+  .dialog {max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);padding:16px}
+  .dialog-ribbon {inset-block-start:0;margin:-16px -16px 14px;padding:10px 16px;font-size:12px}
+  .dialog-header,.dialog-controls {gap:8px}
+  .dialog-controls button,.dialog button,.dialog input,.dialog select {min-height:44px}
+  .dialog label,.dialog p,.dialog li {font-size:14px}
+  .dialog input,.dialog textarea,.dialog select {font-size:16px}
+  .dialog input[type=checkbox] {min-height:20px;min-width:20px}
+  .compose-dialog.is-fullscreen {width:100%;height:100dvh;max-width:100%;max-height:100dvh;border-radius:0}
+  .compose-dialog textarea {min-height:160px}
+  .recipient-field {min-width:0}
+  .recipient-field input {min-width:0;max-width:100%}
+  .compose-tools {flex-wrap:wrap}
+  .copy-row {gap:8px}
+  .copy-row>* {max-width:100%}
+  .service-main table {font-size:13px}
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }

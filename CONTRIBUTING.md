@@ -1,55 +1,53 @@
-# Contributing to TMail
+# Contributing to T-Mail
 
-Thank you for helping us explore an email service people could understand and trust. The current repository is a local concept demo, not a working mail provider.
+Help test **controlled recall + free verification**. The public website is a static demo, not an email provider. Existing mailbox controls support this experiment; prefer a focused reliability/usability fix over expanding toward every email-client feature.
 
 ## Start locally
 
-Use Node.js 22 or newer, then run:
+Use Node.js 22 or newer and fictional data:
 
 ```bash
 npm start
-npm test
 ```
 
-No package installation, database, API key, cloud account, or payment is needed. Use only fictional data.
+The app has no third-party runtime dependencies. Install the locked development dependencies for browser testing:
+
+```bash
+npm ci
+npm test
+npx playwright install chromium
+npm run test:e2e
+```
+
+Some systems need Playwright's documented browser operating-system dependencies. See [validation](docs/VALIDATION.md) for actual commands and evidence. Do not claim a browser run passed because unit tests passed. Screenshots/GIFs must come from the app with synthetic content.
 
 ## Useful contributions now
 
-- Explain a concrete user need and how an existing email tool handles it.
-- Improve keyboard navigation, screen-reader labels, mobile layout, or plain-language explanations.
-- Review the badge rules for misleading trust signals and possible abuse.
-- Challenge our privacy assumptions with specific threats and practical mitigations.
-- Propose an established mail stack or identity-verification approach with cost and data-handling tradeoffs.
-- Report a reproducible demo bug using the issue template.
-
-We are not ready to accept real identity documents, production mailbox credentials, a public registration service, paid integrations, or claims that the project has passed an audit.
+- Reproduce a failure in cancel, recall, replacement, refresh recovery, or the explicit DNS challenge.
+- Improve keyboard focus, dialogs, touch targets, narrow layouts, screen-reader meaning or Arabic/Urdu RTL.
+- Review persistence corruption/quota/conflict behavior and eliminate misleading success messages.
+- Review domain-claim wording and the distinction between simulated samples, domain control and personal identity.
+- Review one language pack with native-speaker context and report untranslated critical actions.
 
 ## Pull requests
 
-1. Fork the repository and create a focused branch.
-2. Make a small change and explain the user problem it solves.
-3. Run `npm test`. For interface changes, check a narrow screen, keyboard focus, and the simulated badge states.
-4. Add a regression test only when it verifies meaningful behavior or a security boundary.
-5. Open a pull request with a summary, verification evidence, and remaining limitations.
+1. Work on a focused branch and explain the user problem.
+2. Update behavior and relevant docs together, including data-flow or provider changes.
+3. Run unit tests and meaningful Playwright paths for the affected workflow; report exact results and limitations.
+4. Check keyboard-only and narrow RTL interaction for interface changes; automated checks do not replace human review.
+5. Add regression tests for real behavior or a security boundary, not copies of implementation details.
+6. Open a PR with clear before/after behavior and remaining limitations.
 
-Keep the demo dependency-free unless a dependency has a clear purpose, license review, maintenance plan, and documented privacy impact. Do not add trackers, hosted fonts, external assets, persistent browser storage, hidden requests, or secrets.
+Keep runtime dependencies minimal and development dependencies locked and justified. No trackers, hosted fonts, secret keys, hidden provider requests, automatic message upload, or real identity documents belong in this prototype. Browser persistence is intentional: keep its schema bounded, versioned, recoverable and honestly disclosed. Never persist a real provider verification result as trusted UI authority.
 
-## Languages and emoji
+## Verification and membership rules
 
-The goal is broad language coverage. The shipped interface translations are drafts and need native-speaker review. See [docs/LANGUAGES.md](docs/LANGUAGES.md) before adding a locale. Preserve the English key set, interpolation placeholders, and the distinction between simulated verification and real identity checks. Include direction metadata for right-to-left scripts, and use native language names in the selector.
+Verification is free to the user and cannot be purchased. Free and Plus use the **same badge, meaning and verification standard**. Plus controls features only. An OTP, payment, or domain-control result must not be renamed “verified legal identity.” A browser DNS success is an observed result; production claims need an authenticated backend, account binding, expiry and revocation.
 
-Interface translation must never send message content to an external service. Keep user-authored text in its original form. Do not slice Unicode strings through a grapheme cluster or assume a character occupies one UTF-16 code unit. Test combined emoji, mixed scripts, combining marks, keyboard navigation, and narrow layouts.
+The demo's real DNS request is opt-in, isolated from mailbox data, and clearly names Cloudflare. Adding providers, KYC, auth, mail transport or billing requires concrete design, data/cost review and a task that authorizes that scope. See [VERIFICATION.md](docs/VERIFICATION.md).
 
-## What a badge may say
+## Languages, emoji and evidence
 
-Payment alone must never create a verification badge. A free verified user and a paid verified user have the same verification standard. Changes to these rules require explicit design discussion. Do not describe a phone OTP or an email confirmation as proof of legal identity.
+Read [LANGUAGES.md](docs/LANGUAGES.md). Preserve key parity, placeholders and accurate limitation labels; set RTL metadata and native selector names. Interface translation must not send mail text to a third party or alter user-written content. Test mixed scripts, combining marks, emoji sequences and input methods. The nine mailbox packs remain drafts; do not advertise reviewed all-language coverage.
 
-## Security reports and personal data
-
-Read [SECURITY.md](SECURITY.md). Public issues and pull requests are public records. Share only synthetic examples, not private correspondence, identity documents, access tokens, passwords, or someone else's personal information.
-
-## Community expectations
-
-Be respectful and specific. Critique the design or code, not the person. Harassment, discrimination, doxxing, spam, bought stars, and deceptive endorsements are unwelcome. Maintainers may moderate contributions that violate these expectations; no response-time guarantee is made.
-
-By submitting a contribution, you confirm you have the right to contribute it under the repository's MIT License. Do not include third-party code or assets without compatible rights and attribution.
+Public issues/PRs are public records. Use only synthetic examples and follow [SECURITY.md](SECURITY.md) for sensitive reports. Keep discussions respectful and specific; no harassment, doxxing, spam, bought stars, or deceptive endorsements. Contribute only code/assets you have rights to share under the [MIT License](LICENSE).

@@ -1,42 +1,43 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import { getBadgeState } from "../demo/badges.js";
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {getBadgeState} from '../demo/badges.js';
 
-test("free verified accounts receive the standard badge", () => {
-  const badge = getBadgeState({ verified: true, plan: "free" });
-  assert.equal(badge.visible, true);
-  assert.equal(badge.variant, "standard");
+const sample = {verified: true, verificationKind: 'simulated'};
+
+test('every plan shows exactly the same sample verification badge', () => {
+  const free = getBadgeState({...sample, plan: 'free'});
+  assert.equal(free.visible, true);
+  assert.equal(free.variant, 'standard');
+  for (const plan of ['plus', 'expired', 'premium', undefined, null, true, {}]) {
+    assert.deepEqual(getBadgeState({...sample, plan}), free);
+  }
+  assert.equal(Object.hasOwn(free, 'membership'), false);
 });
 
-test("Plus changes style without changing verification status", () => {
-  const free = getBadgeState({ verified: true, plan: "free" });
-  const plus = getBadgeState({ verified: true, plan: "plus" });
-  assert.equal(plus.visible, true);
-  assert.equal(plus.variant, "premium");
-  assert.equal(plus.verification, free.verification);
-  assert.equal(plus.label, free.label);
-  assert.notEqual(plus.membership, free.membership);
-});
-
-test("payment cannot create verification", () => {
-  for (const verified of [false, undefined, null, 0, 1, "true", "verified", [], {}]) {
-    const badge = getBadgeState({ verified, plan: "plus" });
+test('payment or truthy input never grants a verification badge', () => {
+  for (const verified of [false, undefined, null, 0, 1, 'true', 'verified', [], {}]) {
+    const badge = getBadgeState({verified, verificationKind: 'simulated', plan: 'plus'});
     assert.equal(badge.visible, false);
-    assert.equal(badge.variant, "none");
+    assert.equal(badge.variant, 'none');
   }
 });
 
-test("absent input has no badge and unknown plans cannot produce premium styling", () => {
+test('an untyped boolean or provider-like state cannot become a sample identity claim', () => {
   assert.equal(getBadgeState().visible, false);
-  for (const plan of [undefined, null, "", "PLUS", "premium", "expired", true, {}]) {
-    const badge = getBadgeState({ verified: true, plan });
-    assert.equal(badge.visible, true);
-    assert.equal(badge.variant, "standard");
+  for (const verificationKind of [undefined, null, 'identity', 'domain', 'digilocker', true]) {
+    assert.equal(getBadgeState({verified: true, verificationKind, plan: 'plus'}).visible, false);
   }
 });
 
-test("membership ending keeps verification, revocation removes the badge", () => {
-  assert.equal(getBadgeState({ verified: true, plan: "plus" }).variant, "premium");
-  assert.equal(getBadgeState({ verified: true, plan: "free" }).variant, "standard");
-  assert.equal(getBadgeState({ verified: false, plan: "plus" }).visible, false);
+test('membership changes preserve verification and revocation removes it', () => {
+  assert.deepEqual(getBadgeState({...sample, plan: 'plus'}), getBadgeState({...sample, plan: 'free'}));
+  assert.equal(getBadgeState({...sample, verified: false, plan: 'plus'}).visible, false);
+});
+
+test('sample evidence explains simulation, free verification and domain scope', () => {
+  const badge = getBadgeState(sample);
+  assert.match(badge.label, /simulated/i);
+  assert.match(badge.explanation, /free and independent of Plus/);
+  assert.match(badge.explanation, /not personal identity verification/);
+  assert.equal(Object.isFrozen(badge), true);
 });

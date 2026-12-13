@@ -18,6 +18,12 @@ const routes = new Map([
   ["/locales.js", ["locales.js", "text/javascript; charset=utf-8"]],
   ["/text.js", ["text.js", "text/javascript; charset=utf-8"]],
   ["/plus.js", ["plus.js", "text/javascript; charset=utf-8"]],
+  ["/storage.js", ["storage.js", "text/javascript; charset=utf-8"]],
+  ["/verification.js", ["verification.js", "text/javascript; charset=utf-8"]],
+  ["/verify-page.js", ["verify-page.js", "text/javascript; charset=utf-8"]],
+  ["/verify.css", ["verify.css", "text/css; charset=utf-8"]],
+  ["/verify.html", ["verify.html", "text/html; charset=utf-8"]],
+  ["/service.html", ["service.html", "text/html; charset=utf-8"]],
   ["/mailbox.js", ["mailbox.js", "text/javascript; charset=utf-8"]],
   ["/formatting.js", ["formatting.js", "text/javascript; charset=utf-8"]],
   ["/icon.svg", ["icon.svg", "image/svg+xml"]],
@@ -92,6 +98,7 @@ export function createDemoServer({ rootDirectory = demoDirectory } = {}) {
     }
 
     const [filename, contentType] = route;
+    if (pathname === "/verify.html") response.setHeader("Content-Security-Policy", CONTENT_SECURITY_POLICY.replace("connect-src 'none'", "connect-src https://cloudflare-dns.com"));
     try {
       const filePath = join(rootDirectory, filename);
       const stat = await lstat(filePath);
@@ -131,3 +138,4 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     });
   }
 }
+

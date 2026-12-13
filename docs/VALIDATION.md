@@ -1,46 +1,44 @@
-# Local mailbox prototype validation
+# Validation record
 
-Date: 2026-12-13. Runtime used: Node.js 24.24.0. Prototype version: 0.2.0.
+## Focused demo update · 2026-12-13
 
-## Checks completed
+The reviewed scope is a static browser demo of controlled recall and free domain verification. It is not a mail server, identity service, or security audit.
 
-`npm test` passed **70 tests** with zero failures:
+### Completed locally
 
-| Area | Tests | Evidence |
-| --- | --- | --- |
-| Shipped static application | 1 | Starts the actual local server and walks the HTML/module/style dependency graph. Imported modules are available through the restrictive route allowlist, with no remote asset dependencies. |
-| Badge rules | 5 | Verified free and Plus states, equal verification level, paid-but-unverified accounts, membership expiry and verification revocation. |
-| Structured formatting | 5 | Rejects executable and credential-bearing URLs, preserves literal text, handles overlapping marks, rebases edited selections and keeps emoji/combining sequences intact. |
-| Interface languages | 10 | Nine packs with the same key set and interpolation placeholders, Chinese script precedence, regional/invalid-input fallback, Arabic/Urdu direction, literal interpolation and safe unknown-key handling. |
-| Mailbox and drafts | 25 | Immutable bulk actions, folder/label/search semantics, Spam/Trash exclusion and restore, bounded Undo, partial draft saving, metadata-only attachments, recipient review, Bcc handling, scheduling and cancellation, autosave consistency and pending-message lifecycle. |
-| Plus send controls | 10 | Free and Plus eligibility, timer boundaries, suspended schedules, domain confirmation, Bcc, mixed recipients, selective recall, replacement drafts, localized counts and safe Undo. |
-| Local server | 8 | Security headers, asset types, HEAD, unsupported methods/endpoints, malformed URLs, foreign Host headers, traversal attempts and symlink rejection. |
-| Unicode and emoji input | 6 | Exact draft-content preservation, multiple scripts, combining accents, mixed text and grapheme-safe insertion/replacement. |
+- **101 unit/integration checks passed** with Node 24.24.0: mailbox transitions, recall eligibility, equal badges, Unicode/formatting, translations, versioned browser storage, strict DNS challenge matching, static route security and the Pages artifact.
+- `npm run build:pages` builds 17 explicitly allowed demo files plus `.nojekyll`; repository files, test reports and private files are excluded.
+- JavaScript syntax checks and `git diff --check` passed.
+- Nine mailbox locale packs have 280 matching keys and interpolation placeholders. The separate verification page has English, Arabic and Urdu draft translations. None has received native-speaker certification.
+- A real negative Cloudflare provider check returned `recordNotFound` for a fresh unpublished challenge. This demonstrates resolver connectivity and rejection, not domain ownership. A genuine positive proof requires a tester to publish the generated TXT record on a domain they control.
+- Independent source/model review checked guided recall, persistence of opened/recalled/external states, excluded verification claims, focus handling and mobile send controls.
 
-JavaScript syntax checks and `git diff --check` passed. A static consistency pass found **262 translation keys in each of nine packs**, no missing literal interface keys or interpolation mismatches, no duplicate HTML IDs, and no missing static control/label targets. These checks verify structure and behavior; they do not establish translation accuracy or browser usability.
+### Completed browser gate
 
-## Specific regressions covered or corrected
+Playwright includes desktop and 375-pixel mobile configurations covering reload persistence, queued deadlines, selective recall, keyboard focus, Arabic/Urdu layout, Demo labels, storage denial/corruption/reset, and strict provider response handling. DNS success/error browser cases use intercepted responses and are not evidence of real ownership.
 
-- A scheduled or queued message moved to Spam/Trash loses its timer and cannot later become Sent. Restore returns an editable draft.
-- A completed simulated send cannot be recalled through stale Undo history. Undoing a deletion after an expired pending timer returns a draft without restarting a send.
-- Drafts/Outbox/Scheduled cannot be moved into ordinary received-mail folders and lose their editing route; labels remain available.
-- Autosave preserves recent text when undoing an unrelated action, and does not leave orphan label references after label creation is undone.
-- Reply/Reply All/Forward never carry hidden Bcc recipients; Reply All excludes self and duplicates. Received-message search does not index Bcc.
-- Adding a skin tone, combining accent or family sequence after text is formatted does not split a grapheme into separate preview segments.
-- Independent source review found and corrected the Unread reader/checkbox selection mismatch and a misleading Undo-success notice at the send deadline. This was source-level integration review, not browser execution.
-- Closed composer buffers are cleared after their content has been saved or queued. Explicit erasure also clears a matching minimized editor buffer; the print-only DOM is cleared after the browser's print event. This does not promise secure device-memory erasure.
+**36 Playwright checks passed in 17.9 seconds**, with no failures, skips or flaky retries, on Chromium 151.0.7922.34 in [GitHub Actions run 49129117760](https://github.com/arindamsarkar/T-Mail/actions/runs/49129117760), for application commit `350be56f32f308d01e2afe58de7df82f95facea1`. The same run passed all 101 unit/static checks and built the reviewed public artifact.
 
-A supplementary local check exercised the app handlers with a simulated DOM and clock across all nine language choices. It covered enabling Plus, moving recipients to Bcc, cancelling during a 120-second hold, sending again, simulating an open, recalling the other internal copy and editing the replacement. This check used a temporary test harness outside the repository. It did not render pixels or exercise native browser events.
+The run captured the actual application into `docs/media/tmail-desktop.png`, `tmail-recall.png`, `tmail-mobile-rtl.png` and a five-frame `tmail-demo.gif`; the three stills were also visually inspected. No private mailbox screenshot was used. The README media comes from this run, not a rendered mockup.
 
-## Remaining validation
+The local runtime installed the pinned test package, but browser download was denied by its network policy. The actual browser evidence is from Actions; no local browser pass is claimed. Deployment from main runs the same gate before publishing the static artifact to Pages.
 
-- **Visual browser testing, interactive end-to-end testing, keyboard/screen-reader review and mobile layout review have not been completed.** The available browser could not reach the local preview. Source inspection and pure-model tests do not replace these reviews.
-- The nine translation packs are drafts and need native-speaker review. New detailed help/error copy and emoji descriptions include explicitly marked English text.
-- Rich formatting is a text editor plus a structured preview. Per-selection typography, imported HTML, actual MIME generation and recipient-client rendering are not implemented or validated.
-- Attachment handling is metadata only. There is no file-content loading, upload, download, scanning, safe document viewer or inline photo rendering to validate.
-- Scheduling/snoozing require a running tab, can be delayed by browser throttling, and disappear on refresh/close. There is no durable scheduler.
-- Rendering of all scripts and emoji on all devices/input methods has not been tested. Glyph support depends on the browser and fonts.
-- No SMTP delivery, real mailbox, identity verification, payments, production authentication or encryption architecture exists to validate.
-- No independent security audit has been performed.
+### Reproduce
 
-Reproduce the automated checks with `npm test`. For human review, run `npm start` and open `http://127.0.0.1:4173`; follow the README walkthrough using fictional text and test files. The [feature map](FEATURES.md) explains local, limited and planned behavior. Passing these prototype checks does not satisfy the [public-launch gates](LAUNCH_GATES.md).
+```bash
+npm ci
+npm test
+npx playwright install --with-deps chromium
+npm run test:e2e
+python3 -m pip install Pillow==13.0.0
+npm run capture:demo
+npm run build:pages
+```
+
+`TMAIL_CHROMIUM_EXECUTABLE` can select an already installed Chromium executable. `TMAIL_BASE_URL` can target an existing static deployment, including its project path. Tests otherwise start the loopback preview automatically. Capture files use only synthetic data.
+
+### Practical limits
+
+Chromium tests do not establish Safari/Firefox compatibility, real-device behavior, full screen-reader usability or support for every script/input method. Browser storage is plaintext, can be unavailable/evicted, and has no atomic cross-tab transaction. Due timers reconcile when the page opens; no background scheduler exists. Static Pages metadata policies are not equivalent to configurable server response headers.
+
+No genuine positive DNS ownership test, identity provider, authoritative account-bound credential, SMTP service, universal recall, billing or production encryption is claimed. A modified browser can falsify its own display. Independent security and accessibility reviews remain outstanding. See [launch gates](LAUNCH_GATES.md), [privacy](PRIVACY.md) and [verification](VERIFICATION.md).
