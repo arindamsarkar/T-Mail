@@ -1,6 +1,6 @@
 # Languages and emoji
 
-TMail — Trust Email aims to welcome people using any language. **The current interface has eight translation preview packs; it has not been translated or reviewed in every language.** Broader language coverage is a community roadmap goal.
+TMail — Trust Email aims to welcome people using any language. **The current interface has nine translation preview packs; it has not been translated or reviewed in every language.** Broader language coverage is a community roadmap goal.
 
 The local demo accepts Unicode text in draft subjects, messages, folder names, and labels, including mixed scripts and emoji. Switching the interface language does not translate, rewrite, or upload message content. Fictional sample messages remain in their original languages. The selected interface language is kept in memory only and resets to English on refresh.
 
@@ -16,8 +16,9 @@ The local demo accepts Unicode text in draft subjects, messages, folder names, a
 | `es` | Spanish | Español | Left to right |
 | `fr` | French | Français | Left to right |
 | `zh` | Chinese, Simplified | 简体中文 | Left to right |
+| `zh-Hant` | Chinese, Traditional | 繁體中文 | Left to right |
 
-These are draft translations awaiting native-speaker review, including the English source wording. The original interface and added short control labels have translation previews. Some detailed help, advanced-feature explanations, and status messages in the expanded mailbox remain in English and are marked with an English language hint. Language switching is therefore partial in the expanded interface; it must not be advertised as eight fully translated products. Proper names, sample-message content, and example email addresses are not translated. The small emoji palette has English accessible descriptions marked with `lang="en"`; localized emoji descriptions are still needed.
+These are draft translations awaiting native-speaker review, including the English source wording. The original interface and added short control labels have translation previews. Some detailed help, advanced-feature explanations, and status messages in the expanded mailbox remain in English and are marked with an English language hint. Language switching is therefore partial in the expanded interface; it must not be advertised as nine fully translated products. Proper names, sample-message content, and example email addresses are not translated. The small emoji palette has English accessible descriptions marked with `lang="en"`; localized emoji descriptions are still needed.
 
 Arabic and Urdu set the document direction to right-to-left. Draft fields and displayed message content use automatic text direction so content is not forced to follow the interface language. Mixed-direction layout and screen-reader behavior still need broader testing across browsers and assistive technologies.
 
@@ -26,12 +27,13 @@ Arabic and Urdu set the document direction to right-to-left. Draft fields and di
 The local language module uses JavaScript locale canonicalization for language tags and looks for a matching pack in this order:
 
 1. The canonical, exact language tag, if a pack exists.
-2. Its base language, if a pack exists.
-3. English.
+2. For Chinese, the explicit script or, when absent, the region.
+3. Its base language, if a pack exists.
+4. English.
 
 For example, `HI-in` resolves to the Hindi pack and `ar-EG` resolves to Arabic. Unsupported tags such as `ja-JP`, malformed values, and non-string inputs fall back to English without making a network request. Tags use the language-tag conventions described in [BCP 47 / RFC 5646](https://www.rfc-editor.org/rfc/rfc5646.html).
 
-Only a base `zh` pack exists today, and its text is **Simplified Chinese**. Therefore `zh-Hant`, `zh-TW`, and other Chinese script/region tags currently fall back to that Simplified pack. This is not Traditional Chinese support. Exact-script and regional packs should be added before claiming those variants are covered.
+Traditional Chinese (`zh-Hant`) covers explicit Hant tags and the regions Taiwan (`zh-TW`), Hong Kong (`zh-HK`), and Macao (`zh-MO`) when no script is given. Simplified Chinese (`zh`) remains the default for bare Chinese, `zh-CN`, `zh-SG`, and other Chinese tags without a matching script or region. Explicit scripts take priority, so `zh-Hans-TW` uses Simplified and `zh-Hant-CN` uses Traditional.
 
 Missing translation keys fall back to English. Unknown keys return their key name to make omissions visible. Interpolation inserts values as plain text; it must never be used as trusted HTML. Placeholders such as `{count}` and `{address}` must keep their exact names in every translation.
 
@@ -53,7 +55,7 @@ Visually similar characters and bidirectional text can also complicate sender id
 
 ## Contributing a translation
 
-UI text lives in [`demo/locales.js`](../demo/locales.js). Each row contains a key followed by text in the same order as `localeOptions`: English, Hindi, Bengali, Arabic, Urdu, Spanish, French, and Simplified Chinese. The small table is compiled into one dictionary per language locally; no translation API or package is involved. Expanded English help uses explicit fallback text; translating this remaining text is part of the contribution roadmap.
+UI text lives in [`demo/locales.js`](../demo/locales.js). Each row contains a key followed by text in the same order as `localeOptions`: English, Hindi, Bengali, Arabic, Urdu, Spanish, French, Simplified Chinese, and Traditional Chinese. The small table is compiled into one dictionary per language locally; no translation API or package is involved. Expanded English help uses explicit fallback text; translating this remaining text is part of the contribution roadmap.
 
 To improve an existing pack, edit the corresponding column and preserve every placeholder. Keep safety meanings precise: verification is simulated, payment does not prove identity, drafts are not sent, and refresh clears the app's state. Prefer natural, concise language over literal marketing phrasing.
 

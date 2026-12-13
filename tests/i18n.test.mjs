@@ -4,7 +4,7 @@ import { localeMessages, localeOptions } from "../demo/locales.js";
 import { resolveLocale, getLocale, getLocaleMeta, setLocale, t } from "../demo/i18n.js";
 
 test("all shipped UI packs have the complete English key set", () => {
-  const expectedCodes = ["en", "hi", "bn", "ar", "ur", "es", "fr", "zh"].sort();
+  const expectedCodes = ["en", "hi", "bn", "ar", "ur", "es", "fr", "zh", "zh-Hant"].sort();
   const suppliedCodes = localeOptions.map(({ code }) => code).sort();
   for (const code of expectedCodes) assert.ok(suppliedCodes.includes(code), code);
   assert.deepEqual(Object.keys(localeMessages).sort(), suppliedCodes);
@@ -24,7 +24,7 @@ test("supported locale tags resolve exactly, regional tags use their base langua
   for (const { code } of localeOptions) assert.equal(resolveLocale(code), code);
   const regional = {
     "en-GB": "en", "HI-in": "hi", "bn-BD": "bn", "ar-EG": "ar",
-    "ur-PK": "ur", "es-419": "es", "fr-CA": "fr", "zh-Hant-TW": "zh",
+    "ur-PK": "ur", "es-419": "es", "fr-CA": "fr",
   };
   for (const [tag, expected] of Object.entries(regional)) {
     assert.equal(resolveLocale(tag), expected, tag);
@@ -91,4 +91,18 @@ test("unknown translation keys cannot resolve inherited object properties", () =
   for (const key of ["missing.translation.key", "__proto__", "constructor", "toString"]) {
     assert.equal(t(key, {}, "en"), key);
   }
+});
+
+test("Chinese scripts take precedence over regions and extensions", () => {
+  for (const tag of ["zh-Hant", "zh-Hant-TW", "zh-Hant-CN", " zh-tW ", "zh-HK", "zh-MO", "zh-TW-u-nu-latn"]) {
+    assert.equal(resolveLocale(tag), "zh-Hant", tag);
+    assert.equal(t("inbox", {}, tag), "收件匣");
+  }
+  for (const tag of ["zh", "zh-CN", "zh-SG", "zh-Hans", "zh-Hans-HK", "zh-Hans-TW", "zh-x-hant"]) {
+    assert.equal(resolveLocale(tag), "zh", tag);
+    assert.equal(t("inbox", {}, tag), "收件箱");
+  }
+  assert.equal(resolveLocale("zh_TW"), "en");
+  assert.equal(getLocaleMeta("zh-TW").name, "繁體中文");
+  assert.equal(t("emojiChoice", { emoji: "👩🏽‍💻" }, "zh-HK"), "插入 👩🏽‍💻");
 });

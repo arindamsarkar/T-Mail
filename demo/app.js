@@ -909,7 +909,7 @@ function showHelp() {
     'Select messages for bulk read/unread, archive, spam, trash, folder and label actions. Undo reverses the most recent eligible action. Permanent erasure clears undo history.',
     'Scheduled send and snooze are evaluated while this tab is open. Refreshing or closing it erases them. Timers are not a production scheduling service.',
     'Rich mode uses a plain text editor plus a safe formatting preview. Select words for text marks; font, size, color, alignment and lists affect the entire body.',
-    'Unicode text and emoji are supported. Eight language previews cover core labels; detailed new help and some status explanations remain in English. Message content is not translated.',
+    'Unicode text and emoji are supported. Nine language previews cover core labels; detailed new help and some status explanations remain in English. Message content is not translated.',
     'No private email, phone numbers, passwords or identity documents are needed. Please keep feedback and GitHub issues free of personal data.',
   ]) list.append(element('li', text));
   const shortcuts = element('ul');

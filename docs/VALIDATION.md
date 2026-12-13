@@ -4,19 +4,19 @@ Date: 2026-12-13. Runtime used: Node.js 24.24.0. Prototype version: 0.2.0.
 
 ## Checks completed
 
-`npm test` passed **59 tests** with zero failures:
+`npm test` passed **60 tests** with zero failures:
 
 | Area | Tests | Evidence |
 | --- | --- | --- |
 | Shipped static application | 1 | Starts the actual local server and walks the HTML/module/style dependency graph. Imported modules are available through the restrictive route allowlist, with no remote asset dependencies. |
 | Badge rules | 5 | Verified free and Plus states, equal verification level, paid-but-unverified accounts, membership expiry and verification revocation. |
 | Structured formatting | 5 | Rejects executable and credential-bearing URLs, preserves literal text, handles overlapping marks, rebases edited selections and keeps emoji/combining sequences intact. |
-| Interface languages | 9 | Eight packs with the same key set and interpolation placeholders, regional/invalid-input fallback, Arabic/Urdu direction, literal interpolation and safe unknown-key handling. |
+| Interface languages | 10 | Nine packs with the same key set and interpolation placeholders, Chinese script precedence, regional/invalid-input fallback, Arabic/Urdu direction, literal interpolation and safe unknown-key handling. |
 | Mailbox and drafts | 25 | Immutable bulk actions, folder/label/search semantics, Spam/Trash exclusion and restore, bounded Undo, partial draft saving, metadata-only attachments, recipient review, Bcc handling, scheduling and cancellation, autosave consistency and pending-message lifecycle. |
 | Local server | 8 | Security headers, asset types, HEAD, unsupported methods/endpoints, malformed URLs, foreign Host headers, traversal attempts and symlink rejection. |
 | Unicode and emoji input | 6 | Exact draft-content preservation, multiple scripts, combining accents, mixed text and grapheme-safe insertion/replacement. |
 
-JavaScript syntax checks and `git diff --check` passed. A static consistency pass found **240 translation keys in each of eight packs**, no missing literal interface keys or interpolation mismatches, no duplicate HTML IDs, and no missing static control/label targets. These checks verify structure and behavior; they do not establish translation accuracy or browser usability.
+JavaScript syntax checks and `git diff --check` passed. A static consistency pass found **240 translation keys in each of nine packs**, no missing literal interface keys or interpolation mismatches, no duplicate HTML IDs, and no missing static control/label targets. These checks verify structure and behavior; they do not establish translation accuracy or browser usability.
 
 ## Specific regressions covered or corrected
 
@@ -32,7 +32,7 @@ JavaScript syntax checks and `git diff --check` passed. A static consistency pas
 ## Remaining validation
 
 - **Visual browser testing, interactive end-to-end testing, keyboard/screen-reader review and mobile layout review have not been completed.** The available browser could not reach the local preview. Source inspection and pure-model tests do not replace these reviews.
-- The eight translation packs are drafts and need native-speaker review. New detailed help/error copy and emoji descriptions include explicitly marked English text.
+- The nine translation packs are drafts and need native-speaker review. New detailed help/error copy and emoji descriptions include explicitly marked English text.
 - Rich formatting is a text editor plus a structured preview. Per-selection typography, imported HTML, actual MIME generation and recipient-client rendering are not implemented or validated.
 - Attachment handling is metadata only. There is no file-content loading, upload, download, scanning, safe document viewer or inline photo rendering to validate.
 - Scheduling/snoozing require a running tab, can be delayed by browser throttling, and disappear on refresh/close. There is no durable scheduler.

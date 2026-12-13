@@ -4,14 +4,17 @@ export { localeOptions };
 
 let activeLocale = "en";
 
-/** Resolve a valid BCP 47 tag against local packs: exact, base language, English. */
+/** Resolve a valid BCP 47 tag against local packs: exact, Chinese script or region, base language, English. */
 export function resolveLocale(input) {
   if (typeof input !== "string" || !input.trim()) return "en";
   try {
     const canonical = Intl.getCanonicalLocales(input.trim())[0];
     if (!canonical) return "en";
     if (Object.hasOwn(localeMessages, canonical)) return canonical;
-    const base = canonical.split("-")[0];
+    const { language: base, script, region } = new Intl.Locale(canonical);
+    if (base === "zh" && (script === "Hant" || (!script && ["TW", "HK", "MO"].includes(region)))) {
+      return "zh-Hant";
+    }
     return Object.hasOwn(localeMessages, base) ? base : "en";
   } catch {
     return "en";

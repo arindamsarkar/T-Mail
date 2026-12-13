@@ -91,7 +91,7 @@ For accessibility, both appearances have readable labels and an explanation. Col
 
 **The product goal is to welcome every language, without sending private mail to a translation service.** The demo accepts Unicode text in message subjects and bodies, including mixed scripts and emoji. Arabic and Urdu interface previews use a right-to-left layout. User-written content keeps its original language; changing the interface language does not translate an email.
 
-The initial interface includes eight **draft translation packs**: English, Hindi, Bengali, Arabic, Urdu, Spanish, French, and Simplified Chinese. These are previews awaiting native-speaker review. Some detailed feature explanations and status messages are English previews. More languages can be added through the same local translation system, with English as the fallback for unsupported locales. We do **not** claim that every language already has a complete, reviewed interface translation.
+The initial interface includes nine **draft translation packs**: English, Hindi, Bengali, Arabic, Urdu, Spanish, French, Simplified Chinese, and Traditional Chinese. These are previews awaiting native-speaker review. Some detailed feature explanations and status messages are English previews. More languages can be added through the same local translation system, with English as the fallback for unsupported locales. We do **not** claim that every language already has a complete, reviewed interface translation.
 
 An emoji picker is included, and emoji can also be typed or pasted from a device keyboard. Rendering depends on the device's fonts and emoji support. No external emoji service or translation API is used.
 
