@@ -1,0 +1,26 @@
+name: Idea or community feedback
+description: Help decide whether and how to build a public email service.
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Feedback is public. Use fictional examples and do not post personal contact details. A star or comment expresses interest; it does not reserve an account or guarantee a launch.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve for you?
+      description: Explain the need, without sharing private information.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Your suggestion
+    validations:
+      required: true
+  - type: textarea
+    id: tradeoffs
+    attributes:
+      label: Privacy, cost, accessibility, or abuse tradeoffs
+      description: What could go wrong? What should we check before building it?

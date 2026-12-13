@@ -1,0 +1,34 @@
+name: Translation or language support
+description: Add a language, review an existing translation, or report a text-layout problem.
+title: "[Language] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Help make the interface accessible in more languages. This is a public issue: use invented message text and do not upload private mail or identity documents.
+  - type: input
+    id: language
+    attributes:
+      label: Language and script
+      description: Include the language's own name and a locale tag if you know it.
+      placeholder: "Example: தமிழ் (Tamil), ta"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What would you like to help with?
+      options:
+        - New interface translation
+        - Native-speaker review of an existing translation
+        - Right-to-left or text-layout issue
+        - Emoji or multilingual text issue
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Suggested wording or reproducible example
+      description: Include the relevant control or translation key, if available.
+    validations:
+      required: true

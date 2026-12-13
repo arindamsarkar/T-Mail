@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Explore Open Verified Mail: a local email concept with transparent badge styling. Synthetic messages only; no real sending, accounts, or identity verification.">
+  <title>Open Verified Mail — local concept demo</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" type="module"></script>
+</head>
+<body>
+  <a class="skip-link" href="#mail-content" data-i18n="skipMailbox">Skip to mailbox</a>
+  <div class="prototype-banner"><span class="status-dot" aria-hidden="true"></span><strong data-i18n="bannerTitle">Local concept demo</strong><span class="banner-detail" data-i18n="bannerDetail">Synthetic messages. No email is sent. Changes reset on refresh.</span></div>
+  <noscript><p>This interactive concept needs JavaScript. It contains only fictional messages and has no real email service.</p></noscript>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Open Verified Mail demo home" data-i18n-label="demoHome" dir="ltr">
+      <span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M5 8h18v12H5zM5 8l9 7 9-7"/></svg></span>
+      <span>open<span class="brand-weight">verified</span><span class="brand-mail">mail</span></span>
+    </a>
+    <span class="header-note" data-i18n="headerNote">Built in the open. Designed around you.</span>
+    <label class="language-control"><span data-i18n="language">Language</span><select id="language-select" aria-label="Language" data-i18n-label="language"></select></label>
+    <button class="text-button header-info" id="about-button" type="button"><span class="info-circle" aria-hidden="true">i</span><span data-i18n="about">About this demo</span></button>
+  </header>
+  <main class="page-main">
+    <section class="intro" aria-labelledby="page-title">
+      <div><div class="eyebrow" data-i18n="eyebrow">AN OPEN-SOURCE EMAIL CONCEPT</div><h1 id="page-title" data-i18n="headline">A little more calm. A lot more clarity.</h1><p data-i18n="intro">An inbox where verification is clear, and every language is welcome.</p></div>
+      <div class="concept-tag"><span class="tag-outline" aria-hidden="true">◇</span><div><strong data-i18n="tagline1">Trust is free.</strong><span data-i18n="tagline2">Style is a choice.</span></div></div>
+    </section>
+    <section class="mail-app" aria-label="Interactive email concept" data-i18n-label="interactiveConcept">
+      <aside class="sidebar" aria-label="Mailbox controls" data-i18n-label="mailboxControls">
+        <div class="account-card">
+          <span class="avatar avatar-self" aria-hidden="true">A</span>
+          <div class="account-copy"><div class="account-name"><strong dir="auto">Alex Morgan</strong><span id="account-badge"></span></div><span class="account-address" dir="ltr">you@openverified.example</span></div>
+        </div>
+        <button class="compose-button" id="compose-button" type="button"><span aria-hidden="true">＋</span><span class="compose-label" data-i18n="compose">Compose a demo</span></button>
+        <nav class="folder-nav" aria-label="Mailbox folders" data-i18n-label="mailboxFolders">
+          <button type="button" class="folder-button active" data-folder="inbox" aria-current="page"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v12H3zM3 11h4l1.5 2h3l1.5-2h4"/></svg><span data-i18n="inbox">Inbox</span><span class="folder-count" id="inbox-count">6</span></button>
+          <button type="button" class="folder-button" data-folder="starred"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2 2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg><span data-i18n="starred">Starred</span><span class="folder-count" id="starred-count">2</span></button>
+          <button type="button" class="folder-button" data-folder="drafts"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 3H4v14h12V9M10 10l6-7 2 2-6 7-3 1z"/></svg><span data-i18n="drafts">Demo drafts</span><span class="folder-count" id="draft-count">0</span></button>
+        </nav>
+        <div class="identity-lab">
+          <div class="section-heading"><span class="eyebrow" data-i18n="badgePlayground">BADGE PLAYGROUND</span><span class="small-pill" data-i18n="simulated">SIMULATED</span></div>
+          <p data-i18n="badgeHelp">Try the idea. No account or payment needed.</p>
+          <label for="verification-select" data-i18n="identityStatus">Identity status</label>
+          <select id="verification-select"><option value="verified" data-i18n="verifiedSimulated">Verified · simulated</option><option value="unverified" data-i18n="notVerified">Not verified</option></select>
+          <label for="plan-select" data-i18n="membershipPreview">Membership preview</label>
+          <select id="plan-select"><option value="free" data-i18n="freePlan">Free · gray badge</option><option value="plus" data-i18n="plusPlan">Plus · blue glow</option></select>
+          <button type="button" class="status-preview" id="account-status"><span id="status-preview-badge" aria-hidden="true"></span><span id="status-preview-text">Same trust. Your style.</span><span class="arrow" aria-hidden="true">↗</span></button>
+        </div>
+        <div class="local-note"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 3 5v5c0 4 7 7 7 7s7-3 7-7V5zM7 10l2 2 4-4"/></svg><div><strong data-i18n="localTitle">Only in this tab</strong><span data-i18n="localDescription">No analytics, remote requests, or persistent message storage.</span></div></div>
+      </aside>
+      <div class="mailbox" id="mail-content" tabindex="-1">
+        <header class="mailbox-toolbar"><div><h2 id="folder-title">Inbox</h2><span id="message-count">6 demo messages</span></div><label class="search-field"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><span class="sr-only" data-i18n="searchLabel">Search messages</span><input id="search-input" type="search" placeholder="Search this inbox" data-i18n-placeholder="searchPlaceholder" autocomplete="off" dir="auto"></label></header>
+        <div class="mailbox-body">
+          <div class="message-list" id="message-list" aria-label="Messages" data-i18n-label="messages"></div>
+          <article class="message-reader" id="message-reader" aria-labelledby="message-subject">
+            <div class="reader-topline"><span class="reader-category" id="reader-category">THE FIRST CHAPTER</span><button type="button" class="star-button" id="star-message" aria-label="Star this message" aria-pressed="false">☆</button></div>
+            <h2 id="message-subject" dir="auto"></h2>
+            <div class="sender-line"><span class="avatar" id="sender-avatar" aria-hidden="true"></span><div class="sender-copy"><div class="sender-name"><strong id="sender-name" dir="auto"></strong><span id="sender-badge"></span></div><span id="sender-address" dir="auto"></span></div><span class="message-date" id="message-date"></span></div>
+            <div class="message-text" id="message-text" dir="auto"></div>
+            <div class="message-footnote" id="message-footnote"><span class="tiny-square" aria-hidden="true"></span>Sample message · generated for this demo</div>
+          </article>
+        </div>
+        <div class="mailbox-status"><span><span class="status-dot" aria-hidden="true"></span><span data-i18n="runningLocally">Running locally</span></span><span id="live-status" role="status" aria-live="polite">A preview of an idea, not a live email service.</span></div>
+      </div>
+    </section>
+    <section class="principles" aria-label="Project principles" data-i18n-label="projectPrinciples">
+      <div><span class="principle-number">01</span><h3 data-i18n="principle1Title">Verification, explained</h3><p data-i18n="principle1Body">Gray and blue show the same simulated identity status. Blue adds a membership style.</p></div>
+      <div><span class="principle-number">02</span><h3 data-i18n="principle2Title">Your words. Your language.</h3><p data-i18n="principle2Body">Write in any script, mix languages, and add emoji. Interface previews are available in 8 languages.</p></div>
+      <div><span class="principle-number">03</span><h3 data-i18n="principle3Title">Built with the community</h3><p data-i18n="principle3Body">Feedback guides the roadmap. A live beta also needs security and operational readiness.</p></div>
+    </section>
+    <footer class="site-footer"><span>OPEN VERIFIED MAIL <span aria-hidden="true">/</span><span data-i18n="footerStage">EARLY CONCEPT</span></span><span data-i18n="footerNote">No real identity verification. No real email delivery. No paid plans.</span></footer>
+  </main>
+
+  <dialog id="badge-dialog" class="dialog badge-dialog" aria-labelledby="badge-dialog-title">
+    <button class="dialog-close" type="button" data-close-dialog="badge-dialog" aria-label="Close badge details" data-i18n-label="closeBadge">×</button>
+    <div class="dialog-eyebrow" data-i18n="detailsEyebrow">TRANSPARENCY BY DESIGN</div><h2 id="badge-dialog-title" data-i18n="badgeTitle">What this badge means</h2>
+    <p class="dialog-intro" id="badge-person" dir="auto"></p>
+    <dl class="badge-facts"><div><dt data-i18n="identityStatus">Identity status</dt><dd id="badge-verification"></dd></div><div><dt data-i18n="membership">Membership</dt><dd id="badge-membership"></dd></div></dl>
+    <p id="badge-explanation"></p><div class="dialog-note" data-i18n="badgeWarning">All identity states here are simulated. These badges have no effect in Gmail, Outlook, or other providers.</div>
+    <button class="primary-button full-width" type="button" data-close-dialog="badge-dialog" data-i18n="gotIt">Got it</button>
+  </dialog>
+
+  <dialog id="compose-dialog" class="dialog compose-dialog" aria-labelledby="compose-title">
+    <button class="dialog-close" type="button" data-close-dialog="compose-dialog" aria-label="Close draft composer" data-i18n-label="closeCompose">×</button>
+    <div class="dialog-eyebrow" data-i18n="composeEyebrow">LOCAL DEMO DRAFT</div><h2 id="compose-title" data-i18n="composeTitle">Put the idea into words.</h2>
+    <p class="dialog-intro" data-i18n="composeIntro">Use any language or emoji. Nothing is sent or kept after refresh. Please do not enter private information.</p>
+    <form id="compose-form">
+      <label for="draft-recipient" data-i18n="to">To</label><input id="draft-recipient" type="text" inputmode="email" dir="auto" placeholder="friend@example.test" autocomplete="off" required>
+      <label for="draft-subject" data-i18n="subject">Subject</label><input id="draft-subject" type="text" dir="auto" placeholder="A small idea for a better inbox" data-i18n-placeholder="subjectPlaceholder" autocomplete="off" required>
+      <label for="draft-body" data-i18n="message">Message</label><textarea id="draft-body" dir="auto" rows="6" placeholder="Hi there…" data-i18n-placeholder="bodyPlaceholder" required></textarea>
+      <div class="emoji-tools"><button id="emoji-toggle" class="emoji-toggle" type="button" aria-expanded="false" aria-controls="emoji-panel"><span aria-hidden="true">☺</span><span data-i18n="emojiButton">Add emoji</span></button><span data-i18n="contentSupport">Unicode text and emoji supported. Font appearance depends on your device.</span></div>
+      <div id="emoji-panel" class="emoji-panel" hidden><strong data-i18n="emojiTitle">Choose an emoji</strong><p data-i18n="emojiHelp">Inserts into the subject or message at your last cursor position.</p><div id="emoji-grid" class="emoji-grid" role="group" aria-label="Choose an emoji" data-i18n-label="emojiTitle"></div></div>
+      <div class="compose-actions"><span data-i18n="sessionOnly">Session only · no real sending</span><button class="primary-button" type="submit"><span data-i18n="saveDraft">Save demo draft</span><span aria-hidden="true">↗</span></button></div>
+    </form>
+  </dialog>
+
+  <dialog id="about-dialog" class="dialog" aria-labelledby="about-title">
+    <button class="dialog-close" type="button" data-close-dialog="about-dialog" aria-label="Close demo information" data-i18n-label="closeAbout">×</button>
+    <div class="dialog-eyebrow" data-i18n="aboutEyebrow">SMALL BEGINNINGS</div><h2 id="about-title" data-i18n="aboutTitle">An idea you can explore.</h2>
+    <p data-i18n="aboutBody">Open Verified Mail is an early open-source concept. This interface demonstrates a mailbox and a proposed badge system.</p>
+    <ul class="about-list"><li data-i18n="about1">Sample senders, addresses, and messages are fictional.</li><li data-i18n="about2">Search, stars, drafts, languages, and badges stay in this tab’s memory.</li><li data-i18n="about3">No mail transport, accounts, identity checks, payments, or encryption system is implemented.</li><li data-i18n="about4">The demo code makes no outbound requests. Your local server may log static-file requests.</li><li data-i18n="about5">A live service needs separate security, privacy, and operational review.</li></ul>
+    <div class="dialog-note" data-i18n="aboutNote">Open source makes the work inspectable. It does not by itself prove security.</div><button class="primary-button full-width" type="button" data-close-dialog="about-dialog" data-i18n="backToDemo">Back to the demo</button>
+  </dialog>
+</body>
+</html>

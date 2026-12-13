@@ -1,0 +1,62 @@
+# Languages and emoji
+
+Open Verified Mail aims to welcome people using any language. **The current interface has eight translation preview packs; it has not been translated or reviewed in every language.** Broader language coverage is a community roadmap goal.
+
+The local demo accepts Unicode text in draft subjects and messages, including mixed scripts and emoji. Switching the interface language does not translate, rewrite, or upload message content. Fictional sample messages remain in their original languages. The selected interface language is kept in memory only and resets to English on refresh.
+
+## Interface previews
+
+| Code | Language | Selector label | Direction |
+| --- | --- | --- | --- |
+| `en` | English | English | Left to right |
+| `hi` | Hindi | हिन्दी | Left to right |
+| `bn` | Bengali | বাংলা | Left to right |
+| `ar` | Arabic | العربية | Right to left |
+| `ur` | Urdu | اردو | Right to left |
+| `es` | Spanish | Español | Left to right |
+| `fr` | French | Français | Left to right |
+| `zh` | Chinese, Simplified | 简体中文 | Left to right |
+
+These are draft translations awaiting native-speaker review, including the English source wording. Language switching covers navigation, composer controls, badge explanations, dialogs, search/empty states, status announcements, and interface accessibility labels. Proper names, sample-message content, and example email addresses are not translated. The small emoji palette has English accessible descriptions marked with `lang="en"`; localized emoji descriptions are still needed.
+
+Arabic and Urdu set the document direction to right-to-left. Draft fields and displayed message content use automatic text direction so content is not forced to follow the interface language. Mixed-direction layout and screen-reader behavior still need broader testing across browsers and assistive technologies.
+
+## Locale resolution
+
+The local language module uses JavaScript locale canonicalization for language tags and looks for a matching pack in this order:
+
+1. The canonical, exact language tag, if a pack exists.
+2. Its base language, if a pack exists.
+3. English.
+
+For example, `HI-in` resolves to the Hindi pack and `ar-EG` resolves to Arabic. Unsupported tags such as `ja-JP`, malformed values, and non-string inputs fall back to English without making a network request. Tags use the language-tag conventions described in [BCP 47 / RFC 5646](https://www.rfc-editor.org/rfc/rfc5646.html).
+
+Only a base `zh` pack exists today, and its text is **Simplified Chinese**. Therefore `zh-Hant`, `zh-TW`, and other Chinese script/region tags currently fall back to that Simplified pack. This is not Traditional Chinese support. Exact-script and regional packs should be added before claiming those variants are covered.
+
+Missing translation keys fall back to English. Unknown keys return their key name to make omissions visible. Interpolation inserts values as plain text; it must never be used as trusted HTML. Placeholders such as `{count}` and `{address}` must keep their exact names in every translation.
+
+## Emoji and original text
+
+The built-in palette offers 24 local choices. It inserts an emoji into the subject or message at the last cursor selection. Users can also type or paste other emoji and scripts through their operating system's input tools; the palette is not a catalog of every emoji.
+
+Draft text is not translated or Unicode-normalized by the app. The original subject and message remain in memory, and message content is rendered as text. Emoji sequences, combining characters, and mixed-language text are supported as text, but their visible glyphs depend on the browser, operating system, installed fonts, and assistive technology. The demo downloads no fonts or emoji assets. A missing glyph on a device is not evidence that the underlying characters were removed.
+
+The demo is not a full text editor: advanced grapheme-aware editing, complex input-method behavior, language-sensitive search, locale-specific date formatting, and comprehensive accessibility testing remain areas for improvement. Tests cover selected Unicode sequences and basic selection handling; they do not establish support for every script or device.
+
+## International email addresses are a separate feature
+
+The draft recipient field permits Unicode text for exploration and does not validate a real mailbox or guarantee delivery. It is not connected to SMTP or any address-verification service.
+
+Real internationalized email addresses require mail-system support beyond a translated interface. The [SMTPUTF8 extension in RFC 6531](https://www.rfc-editor.org/rfc/rfc6531.html) defines transport support for internationalized email addresses and headers. A future service must assess sender and recipient infrastructure, address validation, internationalized domains, and delivery failures before claiming compatibility.
+
+Visually similar characters and bidirectional text can also complicate sender identity displays. Future address and badge design must address those risks without silently rewriting a person's message. A localized interface or a verification badge does not settle them.
+
+## Contributing a translation
+
+UI text lives in [`demo/locales.js`](../demo/locales.js). Each row contains a key followed by text in the same order as `localeOptions`: English, Hindi, Bengali, Arabic, Urdu, Spanish, French, and Simplified Chinese. The small table is compiled into one dictionary per language locally; no translation API or package is involved.
+
+To improve an existing pack, edit the corresponding column and preserve every placeholder. Keep safety meanings precise: verification is simulated, payment does not prove identity, drafts are not sent, and refresh clears the app's state. Prefer natural, concise language over literal marketing phrasing.
+
+To propose another language, add its canonical code, native name, English name, and direction to `localeOptions`, then add a translation to each row. Pack validation rejects missing or duplicate entries. Test navigation, dialogs, long labels, narrow screens, mixed-script drafts, and keyboard use. Run `npm test`, and request native-speaker review before describing a pack as reviewed.
+
+Public contributions must use fictional messages and addresses. Do not include private correspondence, identity evidence, or personal contact details in screenshots or issues. See [CONTRIBUTING.md](../CONTRIBUTING.md) and [the privacy record](PRIVACY.md).
