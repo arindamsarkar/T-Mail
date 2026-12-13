@@ -1,4 +1,4 @@
-# TMail — Trust Email
+# T-Mail — Trust Email
 
 ### Privacy comes first. Verification stays free. Style is optional.
 
