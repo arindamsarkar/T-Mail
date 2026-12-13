@@ -13,11 +13,15 @@ The reviewed scope is a static browser demo of controlled recall and free domain
 - A real negative Cloudflare provider check returned `recordNotFound` for a fresh unpublished challenge. This demonstrates resolver connectivity and rejection, not domain ownership. A genuine positive proof requires a tester to publish the generated TXT record on a domain they control.
 - Independent source/model review checked guided recall, persistence of opened/recalled/external states, excluded verification claims, focus handling and mobile send controls.
 
-### Browser gate
+### Completed browser gate
 
 Playwright includes desktop and 375-pixel mobile configurations covering reload persistence, queued deadlines, selective recall, keyboard focus, Arabic/Urdu layout, Demo labels, storage denial/corruption/reset, and strict provider response handling. DNS success/error browser cases use intercepted responses and are not evidence of real ownership.
 
-The local runtime could install the pinned test package, but browser download was denied by its network policy. Actual browser execution and reproducible screenshot/GIF capture run in the repository's GitHub Actions workflow. The completed run and final outcome will be recorded here after the deployment gate finishes. No local browser pass is claimed.
+**36 Playwright checks passed in 17.9 seconds**, with no failures, skips or flaky retries, on Chromium 151.0.7922.34 in [GitHub Actions run 49129117760](https://github.com/arindamsarkar/T-Mail/actions/runs/49129117760), for application commit `350be56f32f308d01e2afe58de7df82f95facea1`. The same run passed all 101 unit/static checks and built the reviewed public artifact.
+
+The run captured the actual application into `docs/media/tmail-desktop.png`, `tmail-recall.png`, `tmail-mobile-rtl.png` and a five-frame `tmail-demo.gif`; the three stills were also visually inspected. No private mailbox screenshot was used. The README media comes from this run, not a rendered mockup.
+
+The local runtime installed the pinned test package, but browser download was denied by its network policy. The actual browser evidence is from Actions; no local browser pass is claimed. Deployment from main runs the same gate before publishing the static artifact to Pages.
 
 ### Reproduce
 
