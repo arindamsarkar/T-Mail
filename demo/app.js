@@ -1,3 +1,4 @@
+import {STORAGE_KEY, loadDemoState, saveDemoState, clearDemoState} from './storage.js';
 import {PLUS_DELAYS, RECALL_MS, copyStatus, privateRecipients, recipientReview, replacementDraft} from './plus.js';
 import {getBadgeState} from './badges.js';
 import {applyTranslations,getLocale,localeOptions,setLocale,t} from './i18n.js';
@@ -5,24 +6,35 @@ import {insertTextAtSelection} from './text.js';
 import {createMailbox,selectMessages,applyMailboxAction,undoMailbox,processDueMessages,validateDraft,replyDraft,SEND_DELAY_MS} from './mailbox.js';
 import {normalizeFormatting,addFormatMark,rebaseFormatting,formattedSegments,safeLink} from './formatting.js';
 
-// Fictional samples only. No remote assets, accounts, storage, mail transport or tracking.
+// Fictional samples only. Text/metadata persist in this browser; no mail transport or tracking.
 const SELF='you@tmail.example';
 const created=Date.now();
-const sample=(id,sender,address,subject,body,extra={})=>({id,sender,address,subject,body,to:[SELF],cc:[],bcc:[],initials:sender.slice(0,1),folder:'inbox',category:'primary',read:false,starred:false,important:false,verified:false,plan:'free',createdAt:created-60_000,...extra});
+const sample=(id,sender,address,subject,body,extra={})=>({id,sender,address,subject,body,to:[SELF],cc:[],bcc:[],initials:sender.slice(0,1),folder:'inbox',category:'primary',read:false,starred:false,important:false,verified:false,verificationKind:'simulated',plan:'free',createdAt:created-60_000,...extra});
 const seed=[
-  sample('welcome','The T-Mail team','hello@tmail.example','A quieter inbox starts here.', 'Hello Alex,\n\nWelcome to T-Mail — Trust Email. We’re exploring an email service with useful everyday tools, clear identity information and less data collection.\n\nTry search, folders, labels, bulk actions or a demo draft. Every action stays in this tab. Send only simulates delivery; no email leaves your device. Refreshing clears all changes.\n\nA gray badge means a simulated identity check. A blue badge means the same simulated check plus a membership style. Payment never substitutes for verification.\n\nYour feedback will help shape what comes next.\n\nThe T-Mail team', {verified:true,plan:'plus',starred:true,important:true,read:true}),
-  sample('design','Maya Chen','maya@example.test','Same trust. A different shade.', 'Hi Alex,\n\nA badge should explain exactly what it means. Click the badge to see identity and membership separately.\n\nNeither badge color guarantees that a sender is honest or an email is safe. A real identity-check method, costs and appeals process still need to be designed.\n\nCan you understand both states without guessing?\n\nMaya', {verified:true,starred:true,color:'avatar-mint',labels:['label-project']}),
-  sample('privacy','Privacy workshop','workshop@example.test','Good privacy starts with less data.', 'Hello Alex,\n\nThis demo has no trackers, remote images, third-party scripts or persistent message storage. Drafts, attachment metadata and settings stay in memory until refresh.\n\nA future service still needs account security, encryption design, logging limits, backup recovery, safe mail rendering and independent review. Those features are not implemented here.\n\nBrowser spelling services and keyboard apps have their own privacy settings. Spelling assistance is off by default in this demo.\n\nPlease use fictional information while exploring.',{verified:true,category:'updates',color:'avatar-lavender',labels:['label-project']}),
+  sample('welcome','The T-Mail team','hello@tmail.example','A quieter inbox starts here.', 'Hello Alex,\n\nWelcome to T-Mail — Trust Email. We’re exploring an email service with useful everyday tools, clear identity information and less data collection.\n\nTry search, folders, labels, bulk actions or a demo draft. Demo text is saved in this browser until you reset it. Send only simulates delivery; no email leaves your device. Refreshing restores your mailbox, including pending demo deadlines.\n\nAll sample badges have the same appearance on every plan. Verification is free; Plus adds tools only. Use Verify a domain for a real DNS control check, which does not prove personal identity.\n\nYour feedback will help shape what comes next.\n\nThe T-Mail team', {verified:true,plan:'plus',starred:true,important:true,read:true}),
+  sample('design','Maya Chen','maya@example.test','Same verification. Every plan.', 'Hi Alex,\n\nA badge should explain exactly what it means. Click the sample badge to understand its limited meaning; Plus cannot change it.\n\nA badge never guarantees that a sender is honest or an email is safe. A real identity-check method, costs and appeals process still need to be designed.\n\nCan you understand both states without guessing?\n\nMaya', {verified:true,starred:true,color:'avatar-mint',labels:['label-project']}),
+  sample('privacy','Privacy workshop','workshop@example.test','Good privacy starts with less data.', 'Hello Alex,\n\nThis demo has no trackers, remote images or third-party scripts. Drafts, attachment metadata and settings are saved as readable data in browser localStorage. Use fictional information and Reset demo data on shared devices. The separate domain check contacts Cloudflare only when you request it.\n\nA future service still needs account security, encryption design, logging limits, backup recovery, safe mail rendering and independent review. Those features are not implemented here.\n\nBrowser spelling services and keyboard apps have their own privacy settings. Spelling assistance is off by default in this demo.\n\nPlease use fictional information while exploring.',{verified:true,category:'updates',color:'avatar-lavender',labels:['label-project']}),
   sample('receipt','Corner Studio','receipts@example.test','Your fictional stationery receipt 🧾','Hello Alex,\n\nHere is a made-up receipt for a notebook and pen. This message helps demonstrate the Purchases view and attachment manager.\n\nThe attached filename and size are sample metadata; no actual file exists or can be downloaded.\n\nCorner Studio',{category:'purchases',attachments:[{id:'sample-receipt',name:'sample-receipt.pdf',size:24576,type:'application/pdf'}],color:'avatar-peach'}),
   sample('newsletter','Community notebook','community@example.test','What should an inbox do better?','Hey Alex,\n\nA community email concept grows through useful feedback, contributions and honest testing.\n\nStars help show interest. A live beta also needs security, reliable delivery, abuse handling and a sustainable operating plan.\n\nThis fictional newsletter lets you try the local subscription organizer. Archiving it here does not unsubscribe from an external mailing list.',{category:'updates',subscription:true,color:'avatar-slate'}),
   sample('languages','A world of words 🌍','languages@example.test','नमस्ते · হ্যালো · مرحبًا · 你好 👋🏽','Hello, world! 🌍\n\nनमस्ते! अपने शब्दों में लिखें। 💙\nহ্যালো! নিজের ভাষায় লিখুন। ✨\nمرحبًا! اكتب بلغتك. 🌿\nسلام! اپنی زبان میں لکھیں۔ ☕️\nHola, mundo. 👋🏽\nBonjour le monde. 🎉\n你好，世界！🌏\nこんにちは。🌸\n안녕하세요. 🚀\n\nEmoji sequences: 👨‍👩‍👧‍👦 · 🏳️‍🌈 · 🇮🇳 · 👍🏽. Exact appearance depends on your device.\n\nUnicode content support is separate from translation coverage or real international-address delivery.',{verified:true,color:'avatar-mint'}),
-  sample('membership','Sam Rivera','sam@example.test','A membership is not an identity check.','Hi Alex,\n\nThis fictional sender has a Plus membership but no verified identity. There is no verification badge.\n\nPayment changes styling only after verification. Identity checks in this demo are simulated; no identity documents or payments are accepted.',{plan:'plus',read:true,color:'avatar-slate'}),
+  sample('membership','Sam Rivera','sam@example.test','A membership is not an identity check.','Hi Alex,\n\nThis fictional sender has a Plus membership but no verified identity. There is no verification badge.\n\nPayment never changes verification or badge styling. Identity checks in this demo are simulated; no identity documents or payments are accepted.',{plan:'plus',read:true,color:'avatar-slate'}),
   sample('archive-sample','Project notes','notes@example.test','A thought worth keeping','This sample starts in Archive. Move it to a custom folder, apply a label, or send it to Trash and restore it. The model remembers the previous folder.',{folder:'archive',read:true,labels:['label-personal']}),
   sample('spam-sample','Unknown sample sender','unknown@example.test','A fictional unwanted message','A harmless sample for the Spam view. Spam and Trash stay out of All Mail, Starred, label and search views outside those folders. Use Restore to return it to Inbox.',{folder:'spam',read:true}),
 ];
 let mailbox=createMailbox(seed,{folders:[],labels:[{id:'label-project',name:'Project'},{id:'label-personal',name:'Personal'}]});
-const state={folder:'inbox',selected:'welcome',query:'',category:'all',checked:new Set(),verified:true,plan:'free'};
+const state={folder:'inbox',selected:'welcome',query:'',category:'all',checked:new Set(),verified:true,verificationKind:'simulated',plan:'free'};
 const settings={hold:10,theme:'system',density:'comfortable',fullScreen:false,shortcuts:true,spellcheck:false,signature:'Best,\nAlex'};
+const restored = loadDemoState();
+let storageRevision = restored.revision;
+let persistencePaused = ['invalid', 'unsupported'].includes(restored.status);
+let persistenceStatus = restored.status;
+let lastSavedSignature = '';
+const restoredLocale = restored.data?.locale || 'en';
+if (restored.data) {
+  mailbox = processDueMessages(restored.data.mailbox);
+  Object.assign(settings, restored.data.settings);
+  Object.assign(state, restored.data.state, {checked: new Set()});
+}
 let counter=0,composeId=null,composeAttachments=[],composeLabels=[],formatting=normalizeFormatting(),plainMode=true,previousBody='',lastTextTarget=null,lastSelection={start:0,end:0},currentBadgeDetails=null;
 const $=selector=>document.querySelector(selector);
 const composeDialog=$('#compose-dialog'),utilityDialog=$('#utility-dialog'),badgeDialog=$('#badge-dialog');
@@ -38,6 +50,82 @@ const ownMessage=message=>['drafts','outbox','scheduled','sent'].includes(messag
 function announce(text, english = false) {
   $('#live-status').textContent = text;
   $('#live-status').lang = english ? 'en' : getLocale();
+}
+
+function syncLocaleLinks() {
+  $('#verify-domain').href = `./verify.html?lang=${encodeURIComponent(getLocale())}`;
+}
+
+function setMobileNavigation(open) {
+  $('#mail-sidebar').classList.toggle('mobile-open', open);
+  $('#mobile-navigation').setAttribute('aria-expanded', String(open));
+}
+
+function updateStorageNotice() {
+  const notice = $('#persistence-status');
+  if (!notice) return;
+  const saved = ['saved', 'loaded', 'empty'].includes(persistenceStatus) && !persistencePaused;
+  notice.textContent = t(saved ? 'savedLocal' : persistencePaused ? 'storagePaused' : 'storageFailed');
+  if (composeId) {
+    $('#draft-save-status').textContent = t(saved ? 'draftAutosaved' : persistencePaused ? 'storagePaused' : 'storageFailed');
+    $('#draft-save-status').lang = getLocale();
+  }
+  $('#storage-notice').classList.toggle('storage-warning', !saved);
+  $('#storage-conflict').hidden = !persistencePaused;
+  if (persistencePaused) {
+    $('#storage-conflict-text').textContent = persistenceStatus === 'conflict'
+      ? 'Another tab changed or reset this demo. Saving is paused to avoid silently overwriting it. Load that version, or explicitly replace it with this tab.'
+      : 'The saved demo is invalid or uses a different version. It has not been overwritten. Reset demo data, or explicitly replace it with this tab.';
+  }
+}
+
+function saveBrowserState(force = false) {
+  if (persistencePaused && !force) { updateStorageNotice(); return; }
+  const data = {mailbox, settings, state: {...state, checked: undefined}, locale: getLocale()};
+  const signature = JSON.stringify({...data, mailbox: {...mailbox, history: []}});
+  if (!force && signature === lastSavedSignature) { updateStorageNotice(); return; }
+  const result = saveDemoState(undefined, data, force ? {} : {expectedRevision: storageRevision});
+  persistenceStatus = result.status;
+  if (result.status === 'saved') {
+    storageRevision = result.revision;
+    lastSavedSignature = signature;
+    persistencePaused = false;
+  } else if (result.status === 'conflict') persistencePaused = true;
+  updateStorageNotice();
+}
+
+function resetDemo() {
+  const confirm = button(t('resetDemo'), () => {
+    const result = clearDemoState();
+    if (result.status === 'cleared' || result.status === 'empty') {
+      // Do not save this tab's old content during navigation after an explicit reset.
+      persistencePaused = true;
+      location.reload();
+    } else {
+      persistenceStatus = result.status;
+      updateStorageNotice();
+      panel(t('resetDemo'), [eng('Browser storage could not be cleared. Remove this site’s data in browser settings to finish resetting the saved demo.'), button(t('close'), closePanel)]);
+    }
+  }, 'primary-button');
+  confirm.id = 'confirm-reset-demo';
+  panel(t('resetDemo'), [eng('Remove saved demo messages, drafts and settings from this browser, then restart with fictional samples? This affects other open T-Mail demo tabs. It does not clear other sites or prove secure erasure.'), confirm, button(t('cancel'), closePanel)]);
+}
+
+function tryRecall() {
+  if (composeDialog.open && !saveCurrentDraft()) return;
+  selectPlan('plus');
+  const id = uid('recall-demo');
+  const then = Date.now() - SEND_DELAY_MS - 50;
+  mailbox = applyMailboxAction(mailbox, {type: 'upsert-draft', id, draft: {
+    to: 'maya@tmail.example, alex@tmail.example', cc: 'sam@example.test',
+    subject: 'Demo: the meeting moved to 3 pm',
+    body: 'This is a fictional delivery for trying recall. Select an unread T-Mail copy below, or simulate opening it to see why recall becomes unavailable. Nothing was sent.',
+  }}, then);
+  mailbox = applyMailboxAction(mailbox, {type: 'send', ids: [id], plan: 'plus', delayMs: SEND_DELAY_MS, externalReviewed: true}, then);
+  mailbox = processDueMessages(mailbox);
+  state.selected = id;
+  navigate('sent');
+  showCopies(id, null, t('guidedRecallNotice'));
 }
 
 function panel(title, nodes = []) {
@@ -121,7 +209,12 @@ function navigate(folder) {
   state.category = 'all';
   state.checked.clear();
   $('#search-input').value = '';
+  document.querySelector('.mail-app').dataset.mobileView = 'list';
+  setMobileNavigation(false);
   render();
+  if (matchMedia('(max-width: 620px)').matches && !document.querySelector('dialog[open]')) {
+    ($('#message-list .message-item') || $('#folder-title')).focus({preventScroll: true});
+  }
 }
 
 function openMessage(id) {
@@ -129,6 +222,8 @@ function openMessage(id) {
   mailbox = applyMailboxAction(mailbox, {type: 'read', ids: [id], value: true});
   // Reading removes a message from Unread, but must not replace its open reader.
   render({keepSelection: true});
+  document.querySelector('.mail-app').dataset.mobileView = 'reader';
+  $('#message-reader').focus({preventScroll: !matchMedia('(max-width: 620px)').matches});
 }
 
 function badgeIcon(variant) {
@@ -156,7 +251,7 @@ function showBadgeDetails(name, badge) {
   currentBadgeDetails = {name, badge};
   $('#badge-person').textContent = name;
   $('#badge-verification').textContent = t(badge.visible ? 'verifiedSimulated' : 'unverifiedSimulated');
-  $('#badge-membership').textContent = t(badge.membership === 'Plus (preview)' ? 'plusMembership' : 'freeMembership');
+  $('#badge-cost').textContent = t('freeForEveryone');
   $('#badge-explanation').textContent = t(badge.visible ? 'badgeExplanationVerified' : 'badgeExplanationUnverified');
   if (!badgeDialog.open) badgeDialog.showModal();
 }
@@ -166,7 +261,7 @@ function badgeButton(person) {
   if (!badge.visible) return document.createTextNode('');
   const node = button('', () => showBadgeDetails(person.sender || 'Alex Morgan', badge), `verification-badge ${badge.variant}`);
   node.append(badgeIcon(badge.variant).firstChild);
-  node.setAttribute('aria-label', `${person.sender || 'Alex Morgan'}: ${t('verifiedSimulated')}. ${t(badge.membership === 'Plus (preview)' ? 'plusMembership' : 'freeMembership')}. ${t('viewBadgeDetails')}.`);
+  node.setAttribute('aria-label', `${person.sender || 'Alex Morgan'}: ${t('verifiedSimulated')}. ${t('viewBadgeDetails')}.`);
   return node;
 }
 
@@ -175,7 +270,7 @@ function updateAccount() {
   $('#account-badge').replaceChildren(badgeButton(state));
   const preview = badge.visible ? badgeIcon(badge.variant) : element('span', '○', 'unverified-indicator');
   $('#status-preview-badge').replaceChildren(preview);
-  $('#status-preview-text').textContent = t(badge.visible ? (state.plan === 'plus' ? 'previewVerifiedPlus' : 'previewVerifiedFree') : 'previewUnverified');
+  $('#status-preview-text').textContent = t(badge.visible ? 'previewVerifiedFree' : 'previewUnverified');
   $('#account-status').setAttribute('aria-label', t('accountDetails'));
 }
 
@@ -188,6 +283,7 @@ const folderDefinitions = [
 
 function folderButton(id, symbol, label) {
   const node = button('', () => navigate(id), `folder-button${state.folder === id ? ' active' : ''}`);
+  node.dataset.folder = id;
   if (state.folder === id) node.setAttribute('aria-current', 'page');
   const icon = element('span', symbol, 'folder-symbol');
   icon.setAttribute('aria-hidden', 'true');
@@ -199,7 +295,9 @@ function folderButton(id, symbol, label) {
 }
 
 function renderNavigation() {
-  $('#folder-nav').replaceChildren(...folderDefinitions.map(([id, symbol]) => folderButton(id, symbol, t(id))));
+  const primary = new Set(['inbox', 'drafts', 'outbox', 'sent']);
+  $('#folder-nav').replaceChildren(...folderDefinitions.filter(([id]) => primary.has(id)).map(([id, symbol]) => folderButton(id, symbol, t(id))));
+  $('#more-folder-nav').replaceChildren(...folderDefinitions.filter(([id]) => !primary.has(id)).map(([id, symbol]) => folderButton(id, symbol, t(id))));
   $('#custom-folders').replaceChildren(...mailbox.folders.map(item => folderButton(item.id, '▱', item.name)));
   $('#custom-labels').replaceChildren(...mailbox.labels.map(item => folderButton(`label:${item.id}`, '#', item.name)));
 }
@@ -220,6 +318,8 @@ function renderList(keepSelection = false) {
   $('#undo-button').disabled = !mailbox.history.length;
   document.querySelectorAll('[data-category]').forEach(node => node.setAttribute('aria-pressed', String(node.dataset.category === state.category)));
   const list = $('#message-list');
+  const focusedId = document.activeElement?.closest?.('.message-row')?.querySelector('.message-item')?.dataset.messageId;
+  const wasCheckbox = document.activeElement?.matches?.('.message-checkbox');
   list.replaceChildren();
   if (!visible.length) {
     const empty = element('div', '', 'empty-state');
@@ -239,7 +339,10 @@ function renderList(keepSelection = false) {
       renderList(true);
     });
     const item = button('', () => openMessage(message.id), 'message-item');
+    item.dataset.messageId = message.id;
+    item.tabIndex = message.id === state.selected ? 0 : -1;
     item.setAttribute('aria-pressed', String(message.id === state.selected));
+    item.setAttribute('aria-describedby', 'list-keyboard-help');
     const head = element('span', '', 'message-item-head');
     const senderName = ownMessage(message) ? t('toAddress', {address: message.to.join(', ') || '—'}) : message.sender;
     const sender = element('span', senderName, 'message-item-sender');
@@ -261,6 +364,10 @@ function renderList(keepSelection = false) {
     item.append(head, subject, snippet);
     row.append(check, item);
     list.append(row);
+  }
+  if (focusedId) {
+    const item = [...list.querySelectorAll('.message-item')].find(node => node.dataset.messageId === focusedId);
+    (wasCheckbox ? item?.closest('.message-row').querySelector('.message-checkbox') : item)?.focus({preventScroll: true});
   }
 }
 
@@ -350,7 +457,7 @@ function showPlus() {
     select.id = 'plus-delay';
     for (const seconds of PLUS_DELAYS) select.add(new Option(t('seconds', {count: number(seconds)}), String(seconds)));
     select.value = String(settings.hold);
-    select.onchange = () => { settings.hold = Number(select.value); };
+    select.onchange = () => { settings.hold = Number(select.value); saveBrowserState(); };
     label.append(select);
     content.append(label);
     content.append(button(t('sampleDraft'), () => {
@@ -586,16 +693,19 @@ function renderReader() {
     $('#reader-time').lang = 'en';
     $('#reader-time').textContent = message.folder === 'outbox'
       ? 'Use the countdown above to cancel before simulated delivery. No email will leave this tab.'
-      : `${message.folder === 'snoozed' ? 'Returns to its previous folder' : 'Simulates sending'} at ${dateText(at)}. This tab must remain open; refreshing cancels all timers.`;
+      : `${message.folder === 'snoozed' ? 'Returns to its previous folder' : 'Simulates sending'} at ${dateText(at)}. The original deadline is saved. Overdue demo actions run when this page is open again; no background mail service exists.`;
   }
   $('#message-footnote').textContent = t(ownMessage(message) ? 'localMessageFootnote' : 'sampleFootnote');
 }
 
 function render({keepSelection = false} = {}) {
+  const focusedFolder = document.activeElement?.dataset.folder;
   $('#plus-tools').textContent = t(state.plan === 'plus' ? 'plusTools' : 'tryPlus');
   renderNavigation();
   renderList(keepSelection);
   renderReader();
+  if (focusedFolder) [...document.querySelectorAll('.folder-button')].find(node => node.dataset.folder === focusedFolder)?.focus({preventScroll: true});
+  saveBrowserState();
 }
 
 function readComposer() {
@@ -723,7 +833,8 @@ function closeComposer(minimize = false) {
     navigate('drafts');
     state.selected = id;
     render();
-    announce(t('draftAutosaved'));
+    [...$('#message-list').querySelectorAll('.message-item')].find(node => node.dataset.messageId === id)?.focus({preventScroll: true});
+    announce(t(['saved', 'loaded'].includes(persistenceStatus) && !persistencePaused ? 'draftAutosaved' : persistencePaused ? 'storagePaused' : 'storageFailed'));
   }
 }
 
@@ -791,6 +902,8 @@ function sendDraft() {
     composeDialog.close();
     clearComposerBuffer();
     navigate('outbox');
+    document.querySelector('.mail-app').dataset.mobileView = 'reader';
+    if (matchMedia('(max-width: 620px)').matches) $('#message-reader').focus();
     state.selected = id;
     render();
     announce(t('sendQueued', {count: number(delayMs / 1000)}));
@@ -807,8 +920,8 @@ function dateInputValue(time) {
 function timePanel(mode, ids, options = {}) {
   const form = element('form', '', 'utility-stack');
   form.append(eng(mode === 'schedule'
-    ? 'Choose when to simulate sending. This tab must remain open; refreshing erases schedules. Real server scheduling is not implemented.'
-    : 'Choose when this message returns to its previous folder. This tab must remain open; refreshing erases snoozes.'));
+    ? 'Choose when to simulate sending. The deadline is saved in this browser and processed when the demo is open again. No real background scheduling service exists.'
+    : 'Choose when this message returns to its previous folder. The saved deadline is processed when the demo is open again.'));
   const label = element('label', t('localTime'));
   const input = document.createElement('input');
   input.type = 'datetime-local';
@@ -993,7 +1106,7 @@ function printMessage(message) {
 
 function showSettings() {
   const form = element('div', '', 'utility-stack');
-  form.append(eng('Settings stay in this tab and reset on refresh. There is no account or persistent settings service.'));
+  form.append(eng('Settings and demo messages are saved in this browser as readable localStorage data. They are not encrypted or synced to an account. Use fictional information; Reset demo data removes this demo’s saved state.'));
   function selectSetting(key, labelKey, choices, onChange) {
     const label = element('label', t(labelKey));
     const select = document.createElement('select');
@@ -1006,6 +1119,7 @@ function showSettings() {
     select.addEventListener('change', () => {
       settings[key] = select.value;
       onChange(select.value);
+      saveBrowserState();
     });
     label.append(select);
     form.append(label);
@@ -1018,6 +1132,7 @@ function showSettings() {
     input.addEventListener('change', () => {
       settings[key] = input.checked;
       onChange(input.checked);
+      saveBrowserState();
     });
     label.append(input, document.createTextNode(t(labelKey)));
     form.append(label);
@@ -1039,7 +1154,7 @@ function showSettings() {
   signature.rows = 3;
   signature.spellcheck = false;
   signature.dir = 'auto';
-  signature.addEventListener('input', () => settings.signature = signature.value);
+  signature.addEventListener('input', () => { settings.signature = signature.value; saveBrowserState(); });
   signatureLabel.append(signature);
   form.append(signatureLabel, button(t('close'), closePanel));
   panel(t('settings'), [form]);
@@ -1071,7 +1186,7 @@ function showStorage() {
   const nodes = [
     eng(`Current mailbox data: approximately ${bytes(textBytes)} of UTF-8 serialized text and metadata.`),
     eng(`Selected or sample file sizes: ${bytes(referencedBytes)} across ${references.length} metadata entries. These file bytes are not loaded or stored by T-Mail.`),
-    eng('This is a session data estimate, not an account quota or browser memory measurement. It excludes the JavaScript runtime, undo snapshots, UI and browser overhead. Refreshing discards all demo state.'),
+    eng('This estimates saved mailbox text and metadata, not an account quota or total memory. It excludes UI and browser overhead. Refresh restores saved state; Reset demo data clears it. localStorage is readable by code on the same web origin and by someone using your browser profile.'),
     eng('Use Trash to restore or erase local messages. A production quota, encrypted storage and retention controls require the future email service.'),
     button(t('trash'), () => { closePanel(); navigate('trash'); }),
   ];
@@ -1098,13 +1213,14 @@ function showPlanned() {
   const list = element('ul');
   list.lang = 'en';
   for (const text of [
-    'Cloud Drive: account linking and explicit access controls are not implemented.',
+    'Current focus: reliable controlled recall and free, evidence-based domain verification.',
+    'Cloud Drive and calendar integrations are outside the current focus.',
     'Protected or confidential delivery: no encryption or expiring secure-link service is implemented. Expiry cannot prevent a recipient copying content.',
     'Meeting availability: calendar permissions, event creation and time-zone conflict handling are planned.',
     'Inline photos: the current picker retains metadata only. Safe image rendering and real attachment delivery are planned.',
     'Real send/receive, background scheduling, unsubscribe requests, mail import, recovery and identity checks require a reviewed backend.',
   ]) list.append(element('li', text));
-  panel(t('plannedFeatures'), [eng('These screenshot features are part of the product roadmap. They are not active services in this prototype.'), list, button(t('settings'), showSettings)]);
+  panel(t('plannedFeatures'), [eng('These broader mailbox ideas are parked while we validate recall and free domain verification. They are not promised or active services.'), list, button(t('settings'), showSettings)]);
 }
 
 function showHelp() {
@@ -1113,14 +1229,14 @@ function showHelp() {
   for (const text of [
     'Compose a fictional message, save it, reopen it from Drafts, then simulate sending. Free offers 10 seconds to cancel. Try Plus for up to 120 seconds, recipient checks and selective 15-minute recall of unread @tmail.example copies in Sent.',
     'Select messages for bulk read/unread, archive, spam, trash, folder and label actions. Undo reverses the most recent eligible action. Permanent erasure clears undo history.',
-    'Scheduled send and snooze are evaluated while this tab is open. Refreshing or closing it erases them. Timers are not a production scheduling service.',
+    'Pending deadlines survive reload. Due demo actions run when the page is open again, not in the background. Completed delivery remains a local simulation.',
     'Rich mode uses a plain text editor plus a safe formatting preview. Select words for text marks; font, size, color, alignment and lists affect the entire body.',
     'Unicode text and emoji are supported. Nine language previews cover core labels; detailed new help and some status explanations remain in English. Message content is not translated.',
     'No private email, phone numbers, passwords or identity documents are needed. Please keep feedback and GitHub issues free of personal data.',
   ]) list.append(element('li', text));
   const shortcuts = element('ul');
   shortcuts.lang = 'en';
-  for (const [key, text] of [['C', 'Compose a new demo draft'], ['/', 'Focus search'], ['?', 'Open help'], ['S', 'Star or unstar the selected message'], ['Esc', 'Close a dialog; closing the composer saves its draft']]) {
+  for (const [key, text] of [['C', 'Compose a new demo draft'], ['/', 'Focus search'], ['?', 'Open help'], ['S', 'Star or unstar the selected message'], ['↑ / ↓', 'Move focus through messages; Enter opens one'], ['Esc', 'Close a dialog or return to the mobile message list; closing the composer saves its draft']]) {
     const item = element('li');
     item.append(element('kbd', key), document.createTextNode(` — ${text}`));
     shortcuts.append(item);
@@ -1130,9 +1246,9 @@ function showHelp() {
 
 function showAbout() {
   const nodes = [
-    eng('T-Mail — Trust Email is an early open-source email concept. This working local prototype demonstrates organization, composition and transparent badge styling.'),
+    eng('T-Mail — Trust Email is an early open-source email concept. This demo focuses on controlled recall and free domain verification. Extra mailbox tools are secondary experiments.'),
     eng('All sample senders and messages are fictional. No accounts, real email delivery, identity checks, payments or audited encryption are implemented.'),
-    eng('The code makes no outbound content requests. Static assets are served locally. Clicking the GitHub feedback link or a link you add opens that external site; browser and operating-system services have their own privacy settings.'),
+    eng('The mailbox sends no outbound content requests. Demo text is saved in browser localStorage. The separate domain check sends the domain lookup to Cloudflare only after you press Check DNS. GitHub Pages serves the public static files and sees normal hosting requests. Clicking the GitHub feedback link or a link you add opens that external site; browser and operating-system services have their own privacy settings.'),
     eng('Public source makes the work inspectable. A live service also needs security, privacy, deliverability, abuse handling and operating readiness. Stars and feedback show interest; they are not safety evidence.'),
     button(t('plannedFeatures'), showPlanned),
   ];
@@ -1201,6 +1317,7 @@ function insertLink() {
 $('#verification-select').addEventListener('change', event => {
   state.verified = event.target.value === 'verified';
   updateAccount();
+  saveBrowserState();
   announce(t(state.verified ? 'statusVerified' : 'statusUnverified'));
 });
 $('#plan-select').addEventListener('change', event => selectPlan(event.target.value));
@@ -1401,6 +1518,7 @@ for (const locale of localeOptions) {
 $('#language-select').addEventListener('change', event => {
   setLocale(event.target.value);
   applyTranslations();
+  syncLocaleLinks();
   updateAccount();
   render();
   if (composeId) {
@@ -1411,15 +1529,55 @@ $('#language-select').addEventListener('change', event => {
   announce(t('languageStatus'));
 });
 document.addEventListener('keydown', event => {
-  if (!settings.shortcuts || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+  if (event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || document.querySelector('dialog[open]')) return;
   const target = event.target;
-  if (target.closest?.('input,textarea,select,button,a,[contenteditable="true"],[role="textbox"]')) return;
+  if (target.closest?.('input,textarea,select,[contenteditable="true"],[role="textbox"]')) return;
+  const focused = target.closest?.('.message-item');
+  if (focused && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+    event.preventDefault();
+    const items = [...$('#message-list').querySelectorAll('.message-item')];
+    let index = items.indexOf(focused);
+    index = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : Math.max(0, Math.min(items.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)));
+    for (const item of items) item.tabIndex = -1;
+    items[index]?.setAttribute('tabindex', '0');
+    items[index]?.focus();
+    return;
+  }
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    backToList();
+    return;
+  }
+  if (!settings.shortcuts) return;
   const key = event.key.toLowerCase();
   if (key === 'c') { event.preventDefault(); openCompose(); }
   else if (key === '/') { event.preventDefault(); $('#search-input').focus(); }
   else if (key === '?') { event.preventDefault(); showHelp(); }
-  else if (key === 's') { event.preventDefault(); $('#star-message').click(); }
+  else if (key === 's' && state.selected) { event.preventDefault(); $('#star-message').click(); }
 });
+function backToList() {
+  document.querySelector('.mail-app').dataset.mobileView = 'list';
+  setMobileNavigation(false);
+  const item = [...$('#message-list').querySelectorAll('.message-item')].find(node => node.dataset.messageId === state.selected);
+  (item || $('#search-input')).focus();
+}
+$('#back-to-list').addEventListener('click', backToList);
+$('#mobile-navigation').addEventListener('click', () => setMobileNavigation($('#mobile-navigation').getAttribute('aria-expanded') !== 'true'));
+$('#try-recall').addEventListener('click', tryRecall);
+$('#reset-demo').addEventListener('click', resetDemo);
+$('#reload-saved').addEventListener('click', () => { persistencePaused = true; location.reload(); });
+$('#keep-this-tab').addEventListener('click', () => saveBrowserState(true));
+window.addEventListener('storage', event => {
+  if (event.key !== STORAGE_KEY && event.key !== null) return;
+  persistencePaused = true;
+  persistenceStatus = 'conflict';
+  updateStorageNotice();
+});
+window.addEventListener('pagehide', () => { if (!persistencePaused) saveBrowserState(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && !persistencePaused) saveBrowserState();
+});
+
 setInterval(() => {
   const timer = $('#hold-timer');
   if (timer) timer.textContent = remaining(Number(timer.dataset.until));
@@ -1439,9 +1597,16 @@ setInterval(() => {
   announce(t('timersUpdated'));
 }, 1000);
 window.addEventListener('afterprint', () => $('#print-area').replaceChildren());
-setLocale('en');
+setLocale(restoredLocale);
+document.body.dataset.theme = settings.theme;
+document.body.dataset.density = settings.density;
+$('#plan-select').value = state.plan;
+$('#verification-select').value = state.verified ? 'verified' : 'unverified';
+$('#search-input').value = state.query;
 $('#language-select').value = getLocale();
 applyTranslations();
+syncLocaleLinks();
 updateAccount();
 render();
 announce(t('defaultStatus'));
+

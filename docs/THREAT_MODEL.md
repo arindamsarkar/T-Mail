@@ -1,64 +1,49 @@
 # Threat model
 
-Status: initial design record. The implemented scope is a local interface demo using synthetic messages. There is no real identity verification, account system, payment service, or mail delivery. This document identifies what must be considered before adding those capabilities; it is not a completed security assessment.
+This is an evolving design record for a public static demo, not a completed security assessment. T-Mail has no actual mailbox accounts, personal-identity proofing, payments, or email delivery. Current work focuses on controlled recall and free verification with clearly limited claims.
 
-## Scope and trust boundaries
+## Current trust boundaries
 
-**Current demo:** bundled sample data and user-entered fictional text are rendered in a browser. A local static server serves files. Demo state, draft signatures, attachment metadata, queued timestamps, and up to 20 Undo snapshots exist in memory and reset on refresh. No file bytes are read or uploaded. A visitor can edit their own JavaScript state, so a demo badge is never evidence of identity.
+The page source and synthetic samples are public. Fictional mailbox text, recipients, attachment metadata, settings, and simulated state are persisted in plaintext localStorage; temporary Undo history remains in memory. Any script on the same origin can potentially access that storage. A project path on GitHub Pages is not an origin-isolation boundary. User/device/browser compromise and same-origin script compromise can expose or change all demo data.
 
-**Future service:** a browser, account API, verification provider, mail processing workers, mailbox storage, backups, administrators, billing provider, and other email providers would form separate trust boundaries. Their design and access controls have not been implemented.
+The separate verification page keeps a random DNS challenge and result in memory. With explicit consent it sends the record hostname to Cloudflare's public DNS resolver. DNS records are public; the resolver observes the request and network IP. A visitor controls their browser, so its displayed success is not a server-issued identity or account credential. No genuine provider proof is trusted from localStorage.
 
-Assets that need protection in a future service include message bodies and attachments, recipient lists, routing metadata, account credentials, recovery material, verification records, payment references, server keys, and the integrity of a displayed badge.
+Static hosting, source dependencies, the user's browser, extensions, keyboard/spellcheck services, explicit external links, and printing create separate boundaries. The app has no mail-server, database, payment-provider, or government-ID connection.
 
-Potential adversaries include spammers, credential thieves, malicious senders, abusive account holders, compromised dependencies or hosts, a compromised verification provider, and malicious or compromised operators. Accidental deletion, configuration mistakes, and provider failure also matter.
+## Risks and present treatment
 
-## Threats and planned treatment
-
-| Threat | Current scope | Required work before handling real users |
+| Risk | Present boundary or mitigation | Work still needed |
 | --- | --- | --- |
-| Sender text executes script | The demo renders message text as text rather than trusted HTML. | Review rendering paths; isolate and sanitize HTML mail; test attachment and link handling. |
-| A pasted message or formatting selection injects active markup | The composer accepts text and builds a limited formatting preview. It does not accept pasted HTML as trusted email markup. | Review any future HTML/MIME parser, link sanitizer, attachment preview, and rich text serialization; maintain adversarial rendering tests. |
-| A selected file or file name triggers code or leaks data | Only name/type/size metadata are used; no file content is loaded, previewed, scanned, or uploaded. | Review storage, MIME handling, size limits, executable content, malware scanning, permissions, and metadata disclosure before actual attachments. |
-| A link creates false confidence | Links are user-authored preview content, not checked for reputation or authenticity. | Display destination domains clearly, isolate navigation, reject unsafe schemes, and account for deceptive Unicode and redirects. |
-| Bcc recipients become visible through a reply or forward | Drafts keep To/Cc/Bcc separately; helper-generated replies and forwards omit the original Bcc list. | Test real envelope/header generation, per-recipient delivery, logs, exports, quoted content, and sharing permissions. |
-| Undo or deletion restores more data than expected | The in-memory mailbox keeps at most 20 action snapshots; Trash and Undo are reversible actions, not secure erasure. | Define deletion and retention semantics across devices, caches, queued work, backups, and audit records. |
-| Scheduled mail sends twice, disappears, or sends after cancellation | There is no mail transport. Local timers only move simulated messages between views while the tab is running. | Implement durable queues, idempotency, cancellation races, time zone display, retries, recovery, and observable delivery status. |
-| A browser spelling service receives message text | Spell check is controlled by browser/device settings and can involve an external provider. | Make opt-in and provider boundaries clear; do not market a browser-provided feature as guaranteed offline processing. |
-| Remote image reveals a message was opened | Demo messages have no remotely loaded content. | Block remote content by default; explain proxying and any remaining metadata exposure. |
-| A paid account buys apparent trust | Demo badge state separates verification from membership. | Enforce the distinction on the server; test expiry, revocation, account recovery, and refunds. |
-| Someone copies a badge into a name or message | The prototype is a UI demonstration only. | Reserve a distinct trusted UI area, always show the actual sender address, and do not infer trust from text or an image. |
-| Verification is forged, stale, or attached to the wrong person | All demo verification is simulated. | Select and assess the proofing method; bind the result to the correct account; document expiry, changes, appeals, and revocation. |
-| A verified account is taken over | No real accounts exist. | Add strong authentication, secure sessions, recovery review, device/session revocation, and abuse monitoring with limited data. |
-| Identity evidence leaks | No evidence is accepted. | Minimize collection; assess verifier retention and access; avoid document retention where possible; define deletion and incident handling. |
-| An operator or host reads private mail | No hosted mailbox exists. | Document administrator and provider access, key ownership, encryption boundaries, and audited privileged operations. |
-| Logs or backups retain private data unexpectedly | No mailbox storage or backup system exists. | Redact logs, restrict access, set retention and rotation, encrypt backups, and test restoration and deletion behavior. |
-| SMTP abuse damages recipients and domain reputation | Demo cannot send or receive mail. | Prevent open relay, restrict signup and sending, validate sender authorization, detect abuse, and staff an abuse response process. |
-| Spoofed mail impersonates another domain | Demo messages are fictional. | Evaluate SPF, DKIM, DMARC, alignment and forwarding behavior; distinguish authentication signals from identity and safety. |
-| Encryption claims exceed actual protection | No cryptographic privacy feature is claimed. | Publish the threat model and key/recovery design; review transport security and any content encryption separately. |
-| Outages or storage failure lose mail | No production data exists. | Exercise recovery, queue durability, capacity limits, monitoring, incident response, export, and shutdown procedures. |
-| Dependency or release compromise ships malicious code | Demo has no third-party runtime dependency. | Review source and dependencies, protect repository and release access, and document a repeatable release process. |
-
-These future controls are requirements to design and validate, not features available now. A test suite checks only the behavior it covers and does not replace a security review.
+| Stored or pasted text executes code | Safe DOM/text rendering and bounded structured formatting; imported HTML is not accepted as trusted markup. | Continue adversarial tests; real MIME/HTML parsing needs a reviewed design. |
+| Shared browser or same-origin code reads drafts | Explicit plaintext-storage disclosure, namespaced key, scoped clear/reset, no file bytes. | Production isolation, authenticated access, encryption/key design; a namespace is not access control. |
+| Corrupt, forged, oversized or stale stored state | Versioned whitelist, size limits, clean reconstruction, no persisted Undo or real trust proofs, conflict/error notices. | No collaborative transaction guarantee; simultaneous tabs can race. Real service needs authoritative concurrency. |
+| A badge is bought or forged | Same appearance and verification meaning across plans; unverified has no badge; samples say simulated. | Server-enforced proof method, account binding, expiry/revocation, key management and independent verification. |
+| DNS success is mistaken for personal identity | Result says domain control and explains exclusions; no ID documents accepted. | Decide whether identity proofing is necessary; assess provider, evidence minimization, false results and appeals before KYC. |
+| Stale/replayed DNS claim | New random challenge, exact response matching, bounded expiry/freshness, no persistent trusted result. | Backend issuance, account/nonce binding, abuse limits, rechecks and revocation; browser-only results remain forgeable. |
+| DNS provider learns private information | Explicit lookup consent and fixed resolver endpoint; no mailbox content in request. | Provider/retention review for a service; public hostname and client IP remain visible to the resolver. |
+| “Recall” implies removal from arbitrary inboxes | Only eligible simulated internal copy states change; external/opened/expired states are ineligible. | Authenticated atomic access revocation in a controlled service; downloaded/forwarded/offline copies and screenshots remain outside control. |
+| Refresh grants a new recall window | Original queued timestamps persist; due processing uses the intended send time. | Server clock, durable idempotent queue, cancellation/open/recall race tests. Local device time is user-controlled. |
+| Bcc leaks in reply or replacement | Separate recipient fields; reply helpers exclude hidden Bcc; replacements retain original field roles. | Real SMTP envelope/header, logs, exports and per-recipient isolation review. |
+| Undo or deletion unexpectedly revives content | Undo is capped and unpersisted; completed timing/open/recall events clear history; reset is scoped. | Retention/deletion across server replicas, backups, caches and exports. No secure-erasure claim. |
+| Files cause leakage or code execution | Only names/types/sizes are retained; no file bytes read/uploaded/previewed. | Reviewed MIME decoding, file authorization, size controls and malware handling before attachment support. |
+| External content tracks visitors | No remote images, analytics, hosted fonts or automatic translation/AI request in mailbox flows. | Explicit disclosure for any future integration; hosting and browser services have their own behavior. |
+| A release or test dependency is compromised | Runtime remains free of third-party libraries; browser testing adds development dependencies. | Lockfile review, pinned CI actions, least-privilege workflows, protected maintenance access. |
 
 ## Badge invariants
 
-1. Payment alone must never create a verification result.
-2. Free and paid users must use the same defined identity verification standard.
-3. A valid verification result with no active paid membership produces gray/white styling.
-4. A valid verification result with active paid membership permits blue styling.
-5. Revoked, expired, missing, or invalid verification produces no identity badge, regardless of membership.
-6. Verification and membership must be described separately in accessible text, not only by color.
-7. Changing a display name or recovering an account must not silently carry over an identity claim that is no longer justified.
-8. A badge must not imply that a message is safe, that the sender is reputable, or that another email provider has endorsed the sender.
+1. Verification is free to the user and cannot be purchased. Operator/provider costs still need funding.
+2. Free and Plus have the same badge appearance, meaning, and verification standard.
+3. Membership controls features; it neither creates nor upgrades a verification result.
+4. A domain-control observation is labeled as such, not described as legal identity or proof of a safe message.
+5. Missing, expired, revoked, or invalid claims never become verified through subscription status or stored browser flags.
+6. Genuine claims must be bound to an authenticated account, a precise method, an issuer, and an expiration/revocation policy before a service trusts them.
+7. Status needs readable text and a trusted UI region; a copied symbol in a sender name is not a claim.
+8. No badge automatically appears in Gmail/Outlook or implies their endorsement.
 
-Only simulated UI state exists today. Future server-side enforcement, tamper resistance, expiry, recovery, and proofing are not implemented.
+## Before real user data
 
-## Deliberate limitations
+A future design must address account takeover and recovery, cross-account access, malicious senders, administrators/hosts, key theft, backup/log retention, open-relay abuse, phishing, forged domains, outages, provider failure, and incident/shutdown response. Specify who can read plaintext and metadata and how access is audited and revoked.
 
-A local browser or device compromise can expose anything entered on that device. A recipient can save or forward a message. Ordinary mail routing reveals metadata to systems that handle delivery. A verified person can still behave dishonestly. These are not solved by a badge or an open-source license.
+Do not invent cryptography or equate TLS, storage encryption, and end-to-end encryption. Search, spam handling, recovery, external SMTP recipients, and metadata create tradeoffs that need a concrete architecture. A recipient may retain a copy; a verified person can still act dishonestly.
 
-Before choosing a real architecture, maintainers must record who can access plaintext, which metadata is required, how recovery works, how abuse is handled without disproportionate surveillance, and which threats remain outside the protection offered.
-
-The full [feature status map](FEATURES.md) separates these local demonstrations from planned mail-service capabilities.
-
-Changes involving real users, identity evidence, remote requests, authentication, mail parsing, persistent storage, or payment processing must update this document and [the privacy record](PRIVACY.md). Progression to a hosted service follows [launch gates](LAUNCH_GATES.md).
+Tests are evidence for the paths they execute, not a security audit. Significant changes to persistence, providers, verification, mail handling, or authentication must update this record and [PRIVACY.md](PRIVACY.md). [Launch requirements](LAUNCH_GATES.md) remain separate from publication of the static demo.

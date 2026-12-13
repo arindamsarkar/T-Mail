@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="What T-Mail's demo does today, and the production requirements before any real email service.">
+  <title>T-Mail · Demo and real-service requirements</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body data-theme="system">
+  <a class="skip-link" href="#requirements">Skip to requirements</a>
+  <div class="prototype-banner demo-ribbon" role="note"><strong>Demo</strong><span>No real mail service, accounts, or identity checks.</span></div>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Return to T-Mail demo" dir="ltr"><span><strong>T-Mail</strong><small>Trust Email</small></span></a>
+    <nav aria-label="Demo pages"><a class="text-button" href="./">Try the demo</a> <a class="text-button" href="./verify.html">Check domain control</a></nav>
+  </header>
+  <main class="page-main document-page service-main" id="requirements" tabindex="-1">
+    <article class="service-page">
+      <p class="eyebrow">A FOCUSED, OPEN-SOURCE EXPERIMENT</p>
+      <h1>A public demo is not a public email service.</h1>
+      <p>T-Mail explores <strong>controlled recall and verification that cannot be bought</strong>. The mailbox contains fictional data. You can test the interactions, refresh without losing saved drafts, and try a real DNS challenge on a domain you control. There is no real account registration, mail delivery, payment flow, or personal-identity verification.</p>
+
+      <h2>What works in this demo</h2>
+      <ul>
+        <li><strong>Cancel and edit:</strong> stop a simulated Outbox send during its displayed hold window.</li>
+        <li><strong>Selective recall:</strong> the Plus feature preview can withdraw selected unopened fictional <bdi dir="ltr">@tmail.example</bdi> copies within 15 minutes. Opened, external and expired copies stay ineligible. A replacement is a new draft for review.</li>
+        <li><strong>Free verification treatment:</strong> Free and Plus have the same badge appearance and meaning. Membership affects features, never verification. Fictional account badges are explicitly simulated.</li>
+        <li><strong>Real DNS check:</strong> the separate verification page generates a TXT challenge. With your consent, Check DNS queries Cloudflare and reports observed domain control. That does not verify a person's legal identity, reputation, mailbox access or message safety.</li>
+        <li><strong>Browser persistence:</strong> mailbox text, draft recipients, preferences, timers and file metadata survive refresh in this browser. Actual attachment bytes are not read or uploaded.</li>
+      </ul>
+
+      <h2>Where your data goes</h2>
+      <p>The saved demo state uses <strong>plaintext localStorage</strong>. It is not encrypted, synchronized between devices, or backed up by T-Mail. Scripts on the same web origin, browser extensions with access, and people with access to the browser profile may read or alter it. GitHub Pages project paths under the same host share an origin. Use fictional data, especially on shared devices.</p>
+      <p>Clear/reset removes this app's saved state. Storage failures are shown; when tabs conflict, choose whether to reload the saved version or keep this tab. This is not collaborative editing, and simultaneous writes can race. Browser eviction or site-data clearing can permanently remove drafts. Clearing cannot erase prints, screenshots, backups or other copies already made.</p>
+      <p>Ordinary mailbox actions do not upload messages or contact recipients. Static hosting receives normal website requests. The optional DNS lookup sends the record hostname to Cloudflare; the provider sees the network IP and the record is public DNS data. No mailbox text, ID documents, cookies or page referrer are included. Challenge and proof stay in memory on the verification page; refreshing clears them. Browser services and explicit external links have separate privacy behavior.</p>
+
+      <h2>What a real service needs first</h2>
+      <ol>
+        <li><strong>Authenticated accounts and authoritative claims.</strong> Secure sign-in, recovery, sessions and account isolation. Server-issued domain challenges must be bound to the correct account and nonce; verified claims need integrity protection, method/issuer information, expiration, rechecks and revocation. Editing localStorage must never mint trust. DigiLocker/PAN or other identity proofing would need a separate reviewed provider integration and minimized evidence handling.</li>
+        <li><strong>Controlled recall with honest boundaries.</strong> An authenticated backend must resolve opening and revocation atomically and enforce original deadlines. It can revoke only access it actually controls. It cannot guarantee removal of mail from Gmail, Outlook, downloaded/offline copies, forwards, screenshots or recipient backups.</li>
+        <li><strong>Mail authentication and delivery, if introduced.</strong> An established mail stack, authenticated submission, no open relay, SPF/DKIM/DMARC configuration, durable queues, retries, bounces, domain reputation and monitoring. No inbox-placement guarantee.</li>
+        <li><strong>A reviewed privacy and encryption design.</strong> Define who can read bodies and metadata, choose established components, handle keys and recovery, and review HTML/MIME and attachments. Transport encryption, storage encryption and end-to-end encryption protect different boundaries. External SMTP, search, abuse controls and recovery need explicit tradeoffs; a lock icon does not settle them.</li>
+        <li><strong>Retention, deletion and resilience.</strong> Publish actual data/provider inventories and retention periods; minimize logs and identity evidence; test export, deletion, backup restore, outages and safe shutdown/migration.</li>
+        <li><strong>Abuse response and funded operations.</strong> Rate limits, anti-spam controls, accountable incident/security/support contacts and capacity management. Domains, storage, backups, delivery, verification, support and review have continuing costs. No paid infrastructure or identity provider is purchased by this demo.</li>
+        <li><strong>Evidence before promises.</strong> Meaningful browser tests, human keyboard/mobile/RTL and language review, and independent assessment of critical security flows. A test suite or GitHub stars are not a completed audit.</li>
+      </ol>
+
+      <h2>What comes next</h2>
+      <p>First, learn whether people can complete the recall and verification journeys and whether they solve a real problem. Existing mailbox controls support that experiment. Calendar, cloud-drive, AI, a full email-client replacement and paid subscriptions are outside the current scope.</p>
+      <p>Community feedback and genuine stars help prioritize work. They do not automatically launch a service. Real user mail requires a separate readiness decision, an accountable operator and a funded plan. There is no launch date, promised storage allowance, audit claim, end-to-end encryption claim, or guarantee of perfect privacy.</p>
+      <p><a href="https://github.com/arindamsarkar/T-Mail/blob/main/docs/LAUNCH_GATES.md" rel="noopener noreferrer">Read the launch gates</a> · <a href="https://github.com/arindamsarkar/T-Mail/blob/main/docs/PRIVACY.md" rel="noopener noreferrer">Privacy details</a> · <a href="https://github.com/arindamsarkar/T-Mail/blob/main/docs/VERIFICATION.md" rel="noopener noreferrer">Verification design</a></p>
+      <p><a class="primary-button" href="./">Back to the demo</a></p>
+    </article>
+  </main>
+</body>
+</html>
