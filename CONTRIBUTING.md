@@ -1,4 +1,4 @@
-# Contributing to Open Verified Mail
+# Contributing to TMail
 
 Thank you for helping us explore an email service people could understand and trust. The current repository is a local concept demo, not a working mail provider.
 

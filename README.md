@@ -1,10 +1,12 @@
-# Open Verified Mail
+# TMail — Trust Email
 
 ### Privacy comes first. Verification stays free. Style is optional.
 
-An open-source email project exploring a simple idea: **identity verification should be available without buying a subscription; a paid plan may change the appearance of the badge, never the verification standard.**
+TMail stands for **Trust Email**. It is an open-source email project exploring a simple idea: **identity verification should be available without buying a subscription; a paid plan may change the appearance of the badge, never the verification standard.** Familiar mailbox tools, multilingual writing, and clear explanations of privacy and verification are part of the same product goal.
 
 **Stage: local concept demo.** There is no hosted email service, real account registration, identity verification, payment processing, or working mail backend in this repository. All people, addresses, messages, and verification states in the demo are fictional. No security audit has been completed.
+
+TMail is the current working name. Final branding is still being refined.
 
 ## Help decide what comes next
 
@@ -19,32 +21,55 @@ A star tells us you are interested. A working demonstration, experienced reviewe
 
 We do not buy stars, offer verification in exchange for stars, or treat popularity as proof of safety.
 
-## Try the demo — no install or account required
+## Run the demo locally — no account or paid service required
 
 Use a maintained **Node.js 22 or newer** installation. The project has **zero third-party runtime or development dependencies**.
 
 ```bash
-git clone https://github.com/arindamsarkar/open-verified-mail.git
-cd open-verified-mail
+git clone https://github.com/arindamsarkar/tmail.git
+cd tmail
 npm start
 ```
 
 Open **http://127.0.0.1:4173** in your browser. Stop the local server with **Ctrl+C**.
 
-If you downloaded the ZIP, extract it, open a terminal in the folder containing `package.json`, and run `npm start`. There is no `npm install` step. The clone command above works after the repository has been published on GitHub.
+If you downloaded the ZIP, extract it, open a terminal in the folder containing `package.json`, and run `npm start`. There is no `npm install` step.
 
-### What you can try
+### Mailbox feature scope
 
-- Read and search a fictional inbox.
-- Compose a simulated message without sending real email.
-- Compare a gray/white verification badge with the blue premium appearance.
-- Inspect what each badge means, including verification and membership separately.
-- Turn simulated verification off: a paid membership must not produce a verification badge.
-- Refresh the page to clear the in-memory demo state.
-- Switch the interface language and try a right-to-left layout.
-- Write multilingual subjects and messages, and insert emoji in the composer.
+The feature plan incorporates the mailbox and composer controls in the reference screenshots. It does not assume a provider lacks a feature just because a screenshot does not show it. The [complete feature map](docs/FEATURES.md) records current behavior, limits, and requirements for a future service.
 
-**Use fictional text only.** The demo deliberately has no durable mailbox or draft storage; refreshing clears the state. Your browser, extensions, operating system, or a third-party host can have behavior outside the application's control. See [the privacy document](docs/PRIVACY.md).
+| Area | Local demo scope | What still needs a real service |
+| --- | --- | --- |
+| Mailbox organization | Inbox, Unread, Starred, Important, Snoozed, Sent, Drafts, Scheduled, All Mail, Purchases, Archive, Spam and Trash; categories; custom folders and labels | Durable storage, syncing, automatic classification and reliable filtering of real mail |
+| Everyday actions | Search, select messages, bulk organization, Undo and Trash restore; reply, reply all and forward drafts | Receiving mail, conversations across devices and delivery |
+| Composer | To/Cc/Bcc, Unicode subjects and messages, emoji, formatting preview, plain text, links, signature, session drafts and composer display controls | MIME generation and tested recipient/formatting compatibility |
+| Sending and reminders | Clearly labeled send, cancellation, schedule and snooze simulations | Server queues, delivery retries, background scheduling and time-zone handling across devices |
+| Files and storage | Local attachment names/types/sizes, attachment overview and estimated session data size | File bytes, safe previews, malware handling, upload/download and actual account quotas |
+| Settings and help | Appearance, density, shortcuts, language selection, local help and a public GitHub feedback link | Real account management, billing, support and service health |
+| Connected tools | Requirements for cloud files, calendar meetings, secure access-controlled messages and real subscription management | Integrations, explicit permissions, privacy design and backend implementation |
+
+The interface makes the simulation visible: **Send does not contact a recipient**. Scheduling and snoozing advance only while the demo tab can run; background tabs may delay timers. Closing or refreshing the page clears the session, including drafts and pending actions. The storage estimate is not a server quota or a measurement of total browser memory.
+
+### Useful improvements to try
+
+- Recover from accidental actions with Undo and Trash restore.
+- Review To/Cc/Bcc and draft warnings before a simulated send; reply-all does not copy hidden Bcc recipients.
+- Write in multiple scripts without converting message content to the selected interface language.
+- Choose a readable appearance and inspect badge meaning without relying on color alone.
+- See what stays in the tab, what is simulated, and what needs future implementation.
+- Explore without ads, analytics, external fonts, mailbox connections or an automatic cloud AI service.
+
+### A short walkthrough
+
+1. Open the inbox, search a fictional subject, and select several messages.
+2. Archive or move them to Trash, then use Undo or Restore.
+3. Create a folder or label and use it to organize the sample messages.
+4. Compose a fictional draft with Cc/Bcc, multilingual text and emoji. Try formatting and its preview.
+5. Simulate sending and cancel it during the indicated window, or schedule it while keeping the tab open.
+6. Switch the language or appearance, then compare free and Plus simulated badges.
+
+**Use fictional text and test files only.** The demo deliberately has no durable mailbox or draft storage; refreshing clears the state. Attachment selection records metadata, not file contents. Browser spellcheck is optional and its provider can have separate data behavior. Your browser, extensions, operating system, print destination, or a third-party host can behave outside the application's control. See [the privacy document](docs/PRIVACY.md).
 
 ## The badge proposal
 
@@ -66,7 +91,7 @@ For accessibility, both appearances have readable labels and an explanation. Col
 
 **The product goal is to welcome every language, without sending private mail to a translation service.** The demo accepts Unicode text in message subjects and bodies, including mixed scripts and emoji. Arabic and Urdu interface previews use a right-to-left layout. User-written content keeps its original language; changing the interface language does not translate an email.
 
-The initial interface includes eight **draft translation packs**: English, Hindi, Bengali, Arabic, Urdu, Spanish, French, and Simplified Chinese. These are previews awaiting native-speaker review. More languages can be added through the same local translation system, with English as the fallback for unsupported locales. We do **not** claim that every language already has a complete, reviewed interface translation.
+The initial interface includes eight **draft translation packs**: English, Hindi, Bengali, Arabic, Urdu, Spanish, French, and Simplified Chinese. These are previews awaiting native-speaker review. Some detailed feature explanations and status messages are English previews. More languages can be added through the same local translation system, with English as the fallback for unsupported locales. We do **not** claim that every language already has a complete, reviewed interface translation.
 
 An emoji picker is included, and emoji can also be typed or pasted from a device keyboard. Rendering depends on the device's fonts and emoji support. No external emoji service or translation API is used.
 
@@ -83,7 +108,9 @@ Privacy is a release requirement for this project. It is not an untested promise
 - No outbound application requests, payment connection, or email delivery.
 - Demo edits remain in JavaScript memory; no application cookies, local storage, or database.
 - A local-only development server serving the demo, with restrictive browser security headers.
-- Plain-text message rendering; message content is not inserted as executable HTML.
+- Message text and formatting are rendered using safe DOM construction; pasted message text is not executed as HTML.
+- Attachment metadata stays in the tab; there is no upload endpoint or automatic file preview.
+- Verification and membership are explained separately, including paid accounts that have no verified identity.
 
 ### Required design work before hosting real mail
 
@@ -123,13 +150,14 @@ An actual public email service will have infrastructure, storage, backups, deliv
 npm test
 ```
 
-The checks cover badge eligibility and local server boundaries. Passing them is evidence about this demo; it is not a security audit of a future email service.
-The initial checks and remaining review work are recorded in [validation notes](docs/VALIDATION.md).
+The checks cover badge eligibility, mailbox transitions, draft handling, Unicode, formatting, localization and local server boundaries. Passing them is evidence about this demo; it is not a security audit of a future email service.
+Completed checks and remaining browser, accessibility and language review are recorded in [validation notes](docs/VALIDATION.md).
 
 ```text
-demo/                   Static local interface and synthetic messages
-scripts/                Local demo server
-tests/                  Badge rules and server checks
+demo/                   Local mailbox UI, models and synthetic messages
+scripts/                Local static demo server
+tests/                  Mailbox, badge, language, formatting and server checks
+docs/FEATURES.md         Screenshot feature map, improvements and status
 docs/PRIVACY.md          Current data behavior and future commitments
 docs/THREAT_MODEL.md     Threats, trust boundaries, and open decisions
 docs/LAUNCH_GATES.md     Conditions before real users or public hosting

@@ -1,8 +1,8 @@
 # Languages and emoji
 
-Open Verified Mail aims to welcome people using any language. **The current interface has eight translation preview packs; it has not been translated or reviewed in every language.** Broader language coverage is a community roadmap goal.
+TMail — Trust Email aims to welcome people using any language. **The current interface has eight translation preview packs; it has not been translated or reviewed in every language.** Broader language coverage is a community roadmap goal.
 
-The local demo accepts Unicode text in draft subjects and messages, including mixed scripts and emoji. Switching the interface language does not translate, rewrite, or upload message content. Fictional sample messages remain in their original languages. The selected interface language is kept in memory only and resets to English on refresh.
+The local demo accepts Unicode text in draft subjects, messages, folder names, and labels, including mixed scripts and emoji. Switching the interface language does not translate, rewrite, or upload message content. Fictional sample messages remain in their original languages. The selected interface language is kept in memory only and resets to English on refresh.
 
 ## Interface previews
 
@@ -17,7 +17,7 @@ The local demo accepts Unicode text in draft subjects and messages, including mi
 | `fr` | French | Français | Left to right |
 | `zh` | Chinese, Simplified | 简体中文 | Left to right |
 
-These are draft translations awaiting native-speaker review, including the English source wording. Language switching covers navigation, composer controls, badge explanations, dialogs, search/empty states, status announcements, and interface accessibility labels. Proper names, sample-message content, and example email addresses are not translated. The small emoji palette has English accessible descriptions marked with `lang="en"`; localized emoji descriptions are still needed.
+These are draft translations awaiting native-speaker review, including the English source wording. The original interface and added short control labels have translation previews. Some detailed help, advanced-feature explanations, and status messages in the expanded mailbox remain in English and are marked with an English language hint. Language switching is therefore partial in the expanded interface; it must not be advertised as eight fully translated products. Proper names, sample-message content, and example email addresses are not translated. The small emoji palette has English accessible descriptions marked with `lang="en"`; localized emoji descriptions are still needed.
 
 Arabic and Urdu set the document direction to right-to-left. Draft fields and displayed message content use automatic text direction so content is not forced to follow the interface language. Mixed-direction layout and screen-reader behavior still need broader testing across browsers and assistive technologies.
 
@@ -39,13 +39,13 @@ Missing translation keys fall back to English. Unknown keys return their key nam
 
 The built-in palette offers 24 local choices. It inserts an emoji into the subject or message at the last cursor selection. Users can also type or paste other emoji and scripts through their operating system's input tools; the palette is not a catalog of every emoji.
 
-Draft text is not translated or Unicode-normalized by the app. The original subject and message remain in memory, and message content is rendered as text. Emoji sequences, combining characters, and mixed-language text are supported as text, but their visible glyphs depend on the browser, operating system, installed fonts, and assistive technology. The demo downloads no fonts or emoji assets. A missing glyph on a device is not evidence that the underlying characters were removed.
+Draft text is not translated or Unicode-normalized by the app. Search can compare normalized forms without changing the stored draft text. The original subject and message remain in memory, and message content is rendered as text. Emoji sequences, combining characters, and mixed-language text are supported as text, but their visible glyphs depend on the browser, operating system, installed fonts, and assistive technology. The demo downloads no fonts or emoji assets. A missing glyph on a device is not evidence that the underlying characters were removed.
 
-The demo is not a full text editor: advanced grapheme-aware editing, complex input-method behavior, language-sensitive search, locale-specific date formatting, and comprehensive accessibility testing remain areas for improvement. Tests cover selected Unicode sequences and basic selection handling; they do not establish support for every script or device.
+The composer uses a text field and a separate limited formatting preview. It is not a full WYSIWYG editor. Emoji insertion has grapheme-aware handling, but formatting selections, complex input-method behavior, language-sensitive search, date/time presentation, and accessibility still require broader testing. Native spelling is browser-dependent; no multilingual proofreading service is implemented. Tests cover selected Unicode sequences and basic selection handling; they do not establish support for every script or device.
 
 ## International email addresses are a separate feature
 
-The draft recipient field permits Unicode text for exploration and does not validate a real mailbox or guarantee delivery. It is not connected to SMTP or any address-verification service.
+The draft To/Cc/Bcc fields permit Unicode text for exploration. A small parser checks bare addresses separated by commas or semicolons and identifies duplicate recipients. It is not a complete Internet email-address parser, does not validate mailbox ownership, and does not guarantee delivery. Quoted display-name addresses and every legal address form are not covered. It is not connected to SMTP or any address-verification service.
 
 Real internationalized email addresses require mail-system support beyond a translated interface. The [SMTPUTF8 extension in RFC 6531](https://www.rfc-editor.org/rfc/rfc6531.html) defines transport support for internationalized email addresses and headers. A future service must assess sender and recipient infrastructure, address validation, internationalized domains, and delivery failures before claiming compatibility.
 
@@ -53,7 +53,7 @@ Visually similar characters and bidirectional text can also complicate sender id
 
 ## Contributing a translation
 
-UI text lives in [`demo/locales.js`](../demo/locales.js). Each row contains a key followed by text in the same order as `localeOptions`: English, Hindi, Bengali, Arabic, Urdu, Spanish, French, and Simplified Chinese. The small table is compiled into one dictionary per language locally; no translation API or package is involved.
+UI text lives in [`demo/locales.js`](../demo/locales.js). Each row contains a key followed by text in the same order as `localeOptions`: English, Hindi, Bengali, Arabic, Urdu, Spanish, French, and Simplified Chinese. The small table is compiled into one dictionary per language locally; no translation API or package is involved. Expanded English help uses explicit fallback text; translating this remaining text is part of the contribution roadmap.
 
 To improve an existing pack, edit the corresponding column and preserve every placeholder. Keep safety meanings precise: verification is simulated, payment does not prove identity, drafts are not sent, and refresh clears the app's state. Prefer natural, concise language over literal marketing phrasing.
 

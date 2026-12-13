@@ -1,8 +1,8 @@
 {
-  "name": "open-verified-mail",
-  "version": "0.1.0",
+  "name": "tmail",
+  "version": "0.2.0",
   "private": true,
-  "description": "A local, synthetic email concept exploring privacy and transparent verification badges.",
+  "description": "TMail — Trust Email. A local, synthetic mailbox concept with transparent verification badges.",
   "type": "module",
   "license": "MIT",
   "engines": {

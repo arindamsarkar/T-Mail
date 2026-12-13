@@ -2,7 +2,7 @@
 
 ## Current scope
 
-Open Verified Mail is an experimental local demo. It has no real accounts, mail delivery, payments, or identity proofing. The default branch is the active prototype; there is no production-supported release or security response SLA.
+TMail is an experimental local demo. It has no real accounts, mail delivery, payments, or identity proofing. The default branch is the active prototype; there is no production-supported release or security response SLA.
 
 Use fictional data only. Do not deploy this demo as a real email service or use its simulated badges as proof of identity. A working UI and passing tests are not a security audit.
 

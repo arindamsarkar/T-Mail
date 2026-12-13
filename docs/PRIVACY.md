@@ -1,22 +1,37 @@
 # Privacy: current behavior and future commitments
 
-Open Verified Mail is an early, local interface prototype. **It is not a hosted email service, an identity verification provider, or a production privacy product.** This document describes the demo and the requirements we intend to meet before handling real mail. It is not a privacy policy for a live service.
+TMail — Trust Email is an early, local interface prototype. **It is not a hosted email service, an identity verification provider, or a production privacy product.** This document describes the demo and the requirements we intend to meet before handling real mail. It is not a privacy policy for a live service.
 
 ## What the demo does today
 
 | Area | Current behavior |
 | --- | --- |
 | Inbox | Uses fictional example messages bundled with the source. |
-| Compose | Keeps a simulated message in browser memory; it does not send email. |
+| Compose and sending | Keeps drafts and simulated Outbox/Sent messages in browser memory. Nothing is delivered to a recipient. |
+| Schedule and snooze | Store timestamps in memory and process due changes while this tab runs. They do not work after the tab is closed or survive refresh. |
+| Attachments and photos | Keep selected file names, declared types, and sizes in memory. The app does not read file contents, upload, scan, open, or download them. |
+| Formatting and signatures | Keep text, selection marks, and display preferences in memory. Formatting is a local preview, not a MIME email renderer. |
+| Folders, labels, subscription controls | Organize fictional/local messages only. A subscription action does not contact a sender or unsubscribe an address. |
+| Undo | Reversible mailbox actions retain up to 20 prior state snapshots in this tab. These can include earlier draft text and attachment metadata. Completed timer transitions clear the history. |
 | Verification | Uses a demonstration control. No identity check takes place. |
 | Membership | Uses a demonstration control. No payment takes place. |
-| Persistence | The app does not use cookies, browser storage, or a database. Refreshing resets its state. |
+| Persistence | The app does not use cookies, localStorage, IndexedDB, or a database. Refreshing resets its state, including drafts, queued actions, settings, and signature. |
 | External services | No analytics, remote fonts, tracking pixels, identity providers, or payment SDKs are integrated. |
 | Server | A local server delivers the demo's static files. It is not a mailbox or SMTP server. |
 
-Run the demo on your own computer and use fictional data only. The browser requests the HTML, CSS, and JavaScript files from your local server. App controls do not upload messages or identity information. Your browser, extensions, operating system, and any server you choose to host the files on have their own behavior; this repository cannot make privacy promises on their behalf.
+Run the demo on your own computer and use fictional data only. File names can also contain personal information; use synthetic test files. The browser requests the HTML, CSS, and JavaScript files from your local server. App controls do not upload messages or identity information. Your browser, extensions, operating system, and any server you choose to host the files on have their own behavior; this repository cannot make privacy promises on their behalf.
 
 Publishing or downloading this repository involves GitHub. Stars, issues, pull requests, and your GitHub profile are handled under [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement), separately from the local demo. Do not put real messages, identity documents, recovery codes, or credentials in issues or pull requests.
+
+### Explicit actions and device settings
+
+Printing uses the browser's print interface and can create a paper or saved PDF copy outside the demo. Opening a link or choosing the GitHub feedback link leaves the local app and is subject to the destination's policies. No feedback message is submitted automatically.
+
+Spell check is optional and uses the browser or device's own settings. It is not an offline proofreading service supplied by TMail. For example, [Chrome's basic spell check does not send entered text to Google, while Enhanced spell check does](https://support.google.com/chrome/answer/12027911?hl=en). Operating-system keyboards, browser extensions, browser translation, printing services, and device-level sync remain outside the application's control.
+
+The session storage display estimates serialized mailbox data and selected/sample attachment-entry sizes. It excludes Undo snapshots and browser/runtime overhead. The attachment browser includes metadata in Spam and Trash until erased. It is not a measurement of browser process memory, a hosted storage allowance, or evidence that attachment bytes have been stored.
+
+Moving an item to Trash or discarding a draft is an application action, not a secure-erasure operation. The Undo history can retain earlier state until it is replaced, explicitly cleared by an action, or the page is refreshed. Refreshing clears application state; the project does not make claims about forensic erasure from device memory or browser crash recovery.
 
 Repository checks run separately in GitHub Actions and download their tooling. The absence of external application requests describes interactions with the local demo; it does not describe GitHub, developer-tool installation, or a separately hosted copy of the files.
 
@@ -62,4 +77,4 @@ An eventual service must explain what its operators can read, what routing metad
 
 We do not claim end-to-end encryption, zero-access architecture, anonymity, an independent audit, guaranteed inbox delivery, or complete security. Open source makes review possible; it is not proof that a hosted deployment is secure.
 
-See [launch gates](LAUNCH_GATES.md), [the threat model](THREAT_MODEL.md), and [security reporting](../SECURITY.md).
+See the [feature status map](FEATURES.md), [launch gates](LAUNCH_GATES.md), [the threat model](THREAT_MODEL.md), and [security reporting](../SECURITY.md).
