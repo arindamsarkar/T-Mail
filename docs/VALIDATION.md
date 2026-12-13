@@ -4,7 +4,7 @@ Date: 2026-12-13. Runtime used: Node.js 24.24.0. Prototype version: 0.2.0.
 
 ## Checks completed
 
-`npm test` passed **60 tests** with zero failures:
+`npm test` passed **70 tests** with zero failures:
 
 | Area | Tests | Evidence |
 | --- | --- | --- |
@@ -13,10 +13,11 @@ Date: 2026-12-13. Runtime used: Node.js 24.24.0. Prototype version: 0.2.0.
 | Structured formatting | 5 | Rejects executable and credential-bearing URLs, preserves literal text, handles overlapping marks, rebases edited selections and keeps emoji/combining sequences intact. |
 | Interface languages | 10 | Nine packs with the same key set and interpolation placeholders, Chinese script precedence, regional/invalid-input fallback, Arabic/Urdu direction, literal interpolation and safe unknown-key handling. |
 | Mailbox and drafts | 25 | Immutable bulk actions, folder/label/search semantics, Spam/Trash exclusion and restore, bounded Undo, partial draft saving, metadata-only attachments, recipient review, Bcc handling, scheduling and cancellation, autosave consistency and pending-message lifecycle. |
+| Plus send controls | 10 | Free and Plus eligibility, timer boundaries, suspended schedules, domain confirmation, Bcc, mixed recipients, selective recall, replacement drafts, localized counts and safe Undo. |
 | Local server | 8 | Security headers, asset types, HEAD, unsupported methods/endpoints, malformed URLs, foreign Host headers, traversal attempts and symlink rejection. |
 | Unicode and emoji input | 6 | Exact draft-content preservation, multiple scripts, combining accents, mixed text and grapheme-safe insertion/replacement. |
 
-JavaScript syntax checks and `git diff --check` passed. A static consistency pass found **240 translation keys in each of nine packs**, no missing literal interface keys or interpolation mismatches, no duplicate HTML IDs, and no missing static control/label targets. These checks verify structure and behavior; they do not establish translation accuracy or browser usability.
+JavaScript syntax checks and `git diff --check` passed. A static consistency pass found **262 translation keys in each of nine packs**, no missing literal interface keys or interpolation mismatches, no duplicate HTML IDs, and no missing static control/label targets. These checks verify structure and behavior; they do not establish translation accuracy or browser usability.
 
 ## Specific regressions covered or corrected
 
@@ -28,6 +29,8 @@ JavaScript syntax checks and `git diff --check` passed. A static consistency pas
 - Adding a skin tone, combining accent or family sequence after text is formatted does not split a grapheme into separate preview segments.
 - Independent source review found and corrected the Unread reader/checkbox selection mismatch and a misleading Undo-success notice at the send deadline. This was source-level integration review, not browser execution.
 - Closed composer buffers are cleared after their content has been saved or queued. Explicit erasure also clears a matching minimized editor buffer; the print-only DOM is cleared after the browser's print event. This does not promise secure device-memory erasure.
+
+A supplementary local check exercised the app handlers with a simulated DOM and clock across all nine language choices. It covered enabling Plus, moving recipients to Bcc, cancelling during a 120-second hold, sending again, simulating an open, recalling the other internal copy and editing the replacement. This check used a temporary test harness outside the repository. It did not render pixels or exercise native browser events.
 
 ## Remaining validation
 

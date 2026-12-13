@@ -17,6 +17,7 @@ const routes = new Map([
   ["/i18n.js", ["i18n.js", "text/javascript; charset=utf-8"]],
   ["/locales.js", ["locales.js", "text/javascript; charset=utf-8"]],
   ["/text.js", ["text.js", "text/javascript; charset=utf-8"]],
+  ["/plus.js", ["plus.js", "text/javascript; charset=utf-8"]],
   ["/mailbox.js", ["mailbox.js", "text/javascript; charset=utf-8"]],
   ["/formatting.js", ["formatting.js", "text/javascript; charset=utf-8"]],
   ["/icon.svg", ["icon.svg", "image/svg+xml"]],
@@ -125,7 +126,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       process.exitCode = 1;
     });
     server.listen(previewPort, "127.0.0.1", () => {
-      console.log(`TMail demo: http://127.0.0.1:${previewPort}`);
+      console.log(`T-Mail demo: http://127.0.0.1:${previewPort}`);
       console.log("Synthetic data only. Nothing is sent. Press Ctrl+C to stop.");
     });
   }

@@ -1,12 +1,12 @@
 # T-Mail — Trust Email
 
-### Privacy comes first. Verification stays free. Style is optional.
+### A multilingual mailbox with free verification as a design goal and optional Plus send controls.
 
-TMail stands for **Trust Email**. It is an open-source email project exploring a simple idea: **identity verification should be available without buying a subscription; a paid plan may change the appearance of the badge, never the verification standard.** Familiar mailbox tools, multilingual writing, and clear explanations of privacy and verification are part of the same product goal.
+**T-Mail (Trust Email)** is an open-source mailbox demo with nine interface previews, Unicode and emoji support, and simulated verification badges. Try cancelling a send, catching an outside address or recalling an unread T-Mail copy. The proposed Plus membership adds controls for handling mistakes. Everyone would use the same identity check, regardless of membership.
 
 **Stage: local concept demo.** There is no hosted email service, real account registration, identity verification, payment processing, or working mail backend in this repository. All people, addresses, messages, and verification states in the demo are fictional. No security audit has been completed.
 
-TMail is the current working name. Final branding is still being refined.
+T-Mail is the current working name. Final branding is still being refined.
 
 ## Help decide what comes next
 
@@ -26,14 +26,34 @@ We do not buy stars, offer verification in exchange for stars, or treat populari
 Use a maintained **Node.js 22 or newer** installation. The project has **zero third-party runtime or development dependencies**.
 
 ```bash
-git clone https://github.com/arindamsarkar/tmail.git
-cd tmail
+git clone https://github.com/arindamsarkar/T-Mail.git
+cd T-Mail
 npm start
 ```
 
 Open **http://127.0.0.1:4173** in your browser. Stop the local server with **Ctrl+C**.
 
 If you downloaded the ZIP, extract it, open a terminal in the folder containing `package.json`, and run `npm start`. There is no `npm install` step.
+
+### Try Plus with a fictional email
+
+Choose **Try Plus · demo** below Compose, then enable the preview in the dialog. No payment or identity check is required. Choose **Try a sample draft** to address two T-Mail recipients and one external recipient.
+
+1. Select **Send demo** and review the outside domain. You can move the whole list to Bcc and review the draft again. Confirm the domain to continue.
+2. While the message waits in Outbox, **Cancel and edit** returns it to the editor. To test recall, let the countdown finish instead.
+3. In Sent, choose **Recall · demo**. Use **Simulate opening** for one T-Mail recipient. Only the other T-Mail copy remains eligible for recall.
+4. Recall the selected copy, then choose **Edit a replacement**. Check the recipient list before sending again. The original stays in Sent.
+
+| Local control | Free | Plus preview |
+| --- | --- | --- |
+| Cancel an immediate send in Outbox | 10 seconds | 10, 30, 60 or 120 seconds |
+| Recipient validation, duplicate checks and manual Bcc | Yes | Yes |
+| Outside-domain confirmation and one-click move to Bcc | — | Yes |
+| Selective recall after simulated delivery | — | Unopened `@tmail.example` copies for 15 minutes |
+| New draft for just the recalled addresses | — | Yes, with To, Cc and Bcc preserved |
+| Verification standard | Same | Same |
+
+**Recall has limits.** The demo changes the status of a fictional recipient copy in this tab. It cannot retrieve real messages from Gmail, Outlook or any other mailbox, detect actual opens, or erase screenshots. No message leaves the demo. Refreshing clears all changes.
 
 ### Mailbox feature scope
 
@@ -150,7 +170,7 @@ An actual public email service will have infrastructure, storage, backups, deliv
 npm test
 ```
 
-The checks cover badge eligibility, mailbox transitions, draft handling, Unicode, formatting, localization and local server boundaries. Passing them is evidence about this demo; it is not a security audit of a future email service.
+The checks cover badge eligibility, Plus recall and replacement, mailbox transitions, draft handling, Unicode, formatting, localization and local server boundaries. Passing them is evidence about this demo; it is not a security audit of a future email service.
 Completed checks and remaining browser, accessibility and language review are recorded in [validation notes](docs/VALIDATION.md).
 
 ```text

@@ -6,8 +6,8 @@
   <meta name="color-scheme" content="light dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="TMail — Trust Email. Explore a local, open-source mailbox prototype. Fictional mail only; no accounts, real delivery or identity checks.">
-  <title>TMail — Trust Email · Local demo</title>
+  <meta name="description" content="T-Mail — Trust Email. Open-source multilingual mailbox demo with Plus previews for extended Undo Send, selective recall and recipient checks. Fictional mail only.">
+  <title>T-Mail — Trust Email · Local demo</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
   <script src="./app.js" type="module">
@@ -25,14 +25,14 @@
   <p>This interactive prototype needs JavaScript. It contains fictional messages and has no real email service.</p>
   </noscript>
   <header class="site-header">
-    <a class="brand" href="./" aria-label="TMail demo home" data-i18n-label="demoHome" dir="ltr">
+    <a class="brand" href="./" aria-label="T-Mail demo home" data-i18n-label="demoHome" dir="ltr">
   <span class="brand-symbol" aria-hidden="true">
   <svg viewBox="0 0 28 28">
   <path d="M5 8h18v12H5zM5 8l9 7 9-7"/>
   </svg>
   </span>
   <span>
-  <strong>TMail</strong>
+  <strong>T-Mail</strong>
   <small>Trust Email</small>
   </span>
   </a>
@@ -77,6 +77,7 @@
   <span aria-hidden="true">＋</span>
   <span data-i18n="compose">Compose a demo</span>
   </button>
+  <button type="button" id="plus-tools" class="plus-tools"></button>
         <nav id="folder-nav" class="folder-nav" aria-label="Mailbox folders" data-i18n-label="mailboxFolders">
   </nav>
         <div class="sidebar-heading">
@@ -97,7 +98,7 @@
   <button type="button" id="subscriptions-button" data-i18n="subscriptions">Subscriptions</button>
   <button type="button" id="storage-button" data-i18n="storage">Session storage</button>
   <button type="button" id="help-button" data-i18n="help">Help & shortcuts</button>
-  <a href="https://github.com/arindamsarkar/tmail/issues" target="_blank" rel="noopener noreferrer" data-i18n="feedback">Give feedback ↗</a>
+  <a href="https://github.com/arindamsarkar/T-Mail/issues" target="_blank" rel="noopener noreferrer" data-i18n="feedback">Give feedback ↗</a>
   </div>
         <details class="identity-lab">
   <summary data-i18n="badgePlayground">BADGE PLAYGROUND</summary>
@@ -191,6 +192,7 @@
   <span class="message-date" id="message-date">
   </span>
   </div>
+  <div class="send-status" id="send-status" hidden></div>
   <details id="recipient-details" class="recipient-details">
   <summary data-i18n="recipients">Recipients</summary>
   <div id="recipient-content">
@@ -375,6 +377,7 @@
   </div>
   <div id="compose-labels" class="chips">
   </div>
+  <p id="compose-plus" class="notice" hidden></p>
       <div class="compose-footer">
   <span id="draft-save-status" class="muted" role="status" data-i18n="sessionOnly">Session only · no real sending</span>
   <div class="compose-actions">

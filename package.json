@@ -2,7 +2,7 @@
   "name": "tmail",
   "version": "0.2.0",
   "private": true,
-  "description": "TMail — Trust Email. A local, synthetic mailbox concept with transparent verification badges.",
+  "description": "T-Mail — Trust Email. A multilingual local mailbox demo with simulated badges, Plus Undo Send, selective recall and recipient checks.",
   "type": "module",
   "license": "MIT",
   "engines": {

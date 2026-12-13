@@ -1,6 +1,6 @@
-# TMail — Trust Email: feature map
+# T-Mail — Trust Email: feature map
 
-TMail is a local email-interface prototype. This document tracks the controls requested from Gmail and Yahoo Mail reference screenshots, plus improvements for the TMail experience. **Every pictured option is recorded; that does not mean every option is implemented as a real email service.**
+T-Mail is a local email-interface prototype. This document tracks the controls requested from Gmail and Yahoo Mail reference screenshots, plus improvements for the T-Mail experience. **Every pictured option is recorded; that does not mean every option is implemented as a real email service.**
 
 The screenshots were used to identify interaction requirements. Their personal mailbox contents, addresses, phone numbers, photographs, and provider branding are not part of this repository. A feature missing from a screenshot is not evidence that the pictured provider lacks it.
 
@@ -51,7 +51,10 @@ Unfinished outgoing messages stay in Drafts, Outbox or Scheduled so their edit/c
 | Minimize / reopen | Local composer state remains in the tab. | Durable draft recovery after crashes/reload. |
 | Expand / full screen / default full screen | Local composer layout preference. | Broader mobile, focus, and assistive-technology review. |
 | Close and discard | Closing saves the local draft; explicit discard moves it to Trash. | Clear persistence and recovery rules in a real account. |
-| Send and Send dropdown | Local simulated Send with a 10-second Outbox cancellation window and scheduling choice. | Mail transport. Undo after actual delivery is not promised. |
+| Send and Send dropdown | Local simulated Send with 10 seconds to cancel on Free and 10, 30, 60 or 120 seconds on Plus. Cancel and edit reopens the draft. | Mail transport. Undo after actual delivery is not promised. |
+| Plus recipient review | Before sending or scheduling, confirm outside domains across To, Cc and Bcc. With multiple visible recipients, move all to Bcc and review again. | Reliable directory and domain policy, accessible warnings and private recipient handling. |
+| Plus selective recall | Within 15 minutes of simulated delivery, withdraw selected unread copies at the exact domain `tmail.example`. Other domains, opened copies and expired windows are ineligible. | Authenticated, atomic server-side access rules and honest client, sync and offline limits. No universal recall. |
+| Plus replacement draft | Create a new draft for all recalled addresses, retaining field privacy, text, formatting and file metadata. Review again before sending. | Real attachment handling, recipient checks and clear version history. |
 | Schedule send | Local future date/time selection and open-tab processing. | Time-zone/retry behavior and durable server queues. |
 | Attach files | Limited: file name, declared type, and size only. File content is neither read nor uploaded. | Actual uploads, MIME attachment construction, limits, malware handling, previews, and downloads. |
 | Insert photo | Limited: image selection is tracked as file metadata, not rendered inline. | Reviewed image decoding, inline MIME content, remote-image policy, and metadata handling. |
@@ -66,7 +69,7 @@ Unfinished outgoing messages stay in Drafts, Outbox or Scheduled so their edit/c
 | Plain text mode | Local text-only preview option. The underlying typed text stays available. | Actual `text/plain` / `text/html` MIME alternative generation. |
 | Signature | Local session signature and insertion. | Account identities, signature sync, multiple signatures, and accessible editing. |
 | Print | Browser print interface for local content. A printed/saved copy leaves the app's memory boundary. | Tested print layouts across browsers and a documented handling policy. |
-| Spell check | Limited: optional browser/device spelling support. It is not a TMail language service. | Reviewed language coverage and clear disclosure of any external spelling provider. |
+| Spell check | Limited: optional browser/device spelling support. It is not a T-Mail language service. | Reviewed language coverage and clear disclosure of any external spelling provider. |
 | Label from composer | Local draft organization using available labels. | Consistent label behavior after sending and syncing. |
 | Reply / reply all / forward | Local new draft helpers; Bcc is not copied into replies or forwards. | Standards-compliant headers/threading, attachment-forwarding rules, and full recipient review. |
 | Cloud Drive / cloud file insertion | Planned. No Google Drive or other cloud account is connected. | Provider permission review, file access/revocation, billing, and explicit user consent. |
@@ -88,9 +91,9 @@ The rich preview intentionally accepts text and a limited formatting model. Past
 | Keyboard shortcuts | Local shortcuts with a visible guide and an enable/disable preference. | Full accessibility testing and reliable behavior across layouts/assistive tools. |
 | Unlabeled or unclear provider-specific toolbar icons | Planned review. Their precise action is not inferred from appearance alone. | Define the behavior and data access before claiming a matching feature. |
 | Weather shown in the reference sidebar | Planned as an optional, low-priority widget. No location is requested. | A justified provider, optional manual location, permission disclosure, and no automatic precise-location collection. |
-| Advertising shown in the reference mailbox | TMail's demo contains no ad slots or advertising SDK. | Future operating plans must fund the no-mail-advertising commitment. |
+| Advertising shown in the reference mailbox | T-Mail's demo contains no ad slots or advertising SDK. | Future operating plans must fund the no-mail-advertising commitment. |
 
-## Improvements we are designing into TMail
+## Improvements we are designing into T-Mail
 
 These are requirements for our product, not claims that other mail providers do not offer similar features.
 
@@ -102,15 +105,21 @@ These are requirements for our product, not claims that other mail providers do 
 6. **Separate language promises.** Unicode content, translated controls, browser spelling, and international email delivery are distinct capabilities. Nine draft interface packs and English fallbacks do not constitute complete support for every language. See [languages](LANGUAGES.md).
 7. **Explain where control ends.** A local Send preview is not delivery. A cancellation window is not universal recall. An expiring viewer cannot prevent every recipient copy. A badge does not establish that a message is safe.
 
+## Plus preview rules
+
+The Plus toggle is a local demonstration control. It does not authenticate a member. The selected plan at queue time determines whether the simulation creates recipient states. Returning to Free keeps existing timers intact and disables recall and replacement until Plus is enabled again. A Free send never gains recall retroactively. Scheduled messages skip the Outbox delay. The recall clock starts at the intended send time, even if the tab wakes up late.
+
+The sender can simulate a recipient opening a copy. This does not track anyone. A recall changes only the selected unread states and leaves the original sender record in Sent. Opening a copy or recalling it clears Undo history. Undo cannot requeue cancelled mail. Replacement drafts include every recalled address for that original, so check the list again if you recall in several batches.
+
 ## Why some features need a separate implementation
 
-Google documents a short cancellation period for Gmail's Undo Send, with selectable durations. That is a useful reference for presenting a time-limited opportunity to cancel rather than promising removal from an arbitrary recipient's mailbox. TMail currently demonstrates a 10-second local Outbox window only. [Official Gmail Send/unsend help](https://support.google.com/mail/answer/2819488?hl=en).
+Google documents a short cancellation period for Gmail's Undo Send, with selectable durations. That is a useful reference for presenting a time-limited opportunity to cancel rather than promising removal from an arbitrary recipient's mailbox. T-Mail models the local Outbox hold and a separate, limited simulation of internal recall. [Official Gmail Send/unsend help](https://support.google.com/mail/answer/2819488?hl=en).
 
-Google's confidential-mode help explicitly notes that recipients can still photograph or screenshot a message. TMail will not label a lock icon as encryption or promise that expiration can erase recipient copies. [Official Gmail confidential-mode help](https://support.google.com/mail/answer/7674059?hl=en).
+Google's confidential-mode help explicitly notes that recipients can still photograph or screenshot a message. T-Mail will not label a lock icon as encryption or promise that expiration can erase recipient copies. [Official Gmail confidential-mode help](https://support.google.com/mail/answer/7674059?hl=en).
 
-International email addresses need transport capabilities beyond Unicode input fields. TMail has not implemented SMTPUTF8 or any mail transport. [RFC 6531](https://www.rfc-editor.org/rfc/rfc6531.html).
+International email addresses need transport capabilities beyond Unicode input fields. T-Mail has not implemented SMTPUTF8 or any mail transport. [RFC 6531](https://www.rfc-editor.org/rfc/rfc6531.html).
 
-Browser spelling can use an external service. Chrome's documentation distinguishes Basic and Enhanced spell check; the latter sends text to Google. TMail's spelling control must expose that provider boundary. [Official Chrome spelling help](https://support.google.com/chrome/answer/12027911?hl=en).
+Browser spelling can use an external service. Chrome's documentation distinguishes Basic and Enhanced spell check; the latter sends text to Google. T-Mail's spelling control must expose that provider boundary. [Official Chrome spelling help](https://support.google.com/chrome/answer/12027911?hl=en).
 
 ## Delivery order and acceptance
 

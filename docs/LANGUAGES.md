@@ -1,6 +1,6 @@
 # Languages and emoji
 
-TMail — Trust Email aims to welcome people using any language. **The current interface has nine translation preview packs; it has not been translated or reviewed in every language.** Broader language coverage is a community roadmap goal.
+T-Mail — Trust Email aims to welcome people using any language. **The current interface has nine translation preview packs; it has not been translated or reviewed in every language.** Broader language coverage is a community roadmap goal.
 
 The local demo accepts Unicode text in draft subjects, messages, folder names, and labels, including mixed scripts and emoji. Switching the interface language does not translate, rewrite, or upload message content. Fictional sample messages remain in their original languages. The selected interface language is kept in memory only and resets to English on refresh.
 

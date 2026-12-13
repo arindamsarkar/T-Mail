@@ -1,6 +1,6 @@
 # Privacy: current behavior and future commitments
 
-TMail — Trust Email is an early, local interface prototype. **It is not a hosted email service, an identity verification provider, or a production privacy product.** This document describes the demo and the requirements we intend to meet before handling real mail. It is not a privacy policy for a live service.
+T-Mail — Trust Email is an early, local interface prototype. **It is not a hosted email service, an identity verification provider, or a production privacy product.** This document describes the demo and the requirements we intend to meet before handling real mail. It is not a privacy policy for a live service.
 
 ## What the demo does today
 
@@ -8,11 +8,12 @@ TMail — Trust Email is an early, local interface prototype. **It is not a host
 | --- | --- |
 | Inbox | Uses fictional example messages bundled with the source. |
 | Compose and sending | Keeps drafts and simulated Outbox/Sent messages in browser memory. Nothing is delivered to a recipient. |
+| Plus send controls | Check typed domains locally, including Bcc. Simulated copy states stay in the sender’s tab. Only a manual demo action simulates a recipient opening mail. No receipts, tracking pixels, domain lookups or recall requests are sent. Replacement drafts preserve hidden recipients in Bcc. |
 | Schedule and snooze | Store timestamps in memory and process due changes while this tab runs. They do not work after the tab is closed or survive refresh. |
 | Attachments and photos | Keep selected file names, declared types, and sizes in memory. The app does not read file contents, upload, scan, open, or download them. |
 | Formatting and signatures | Keep text, selection marks, and display preferences in memory. Formatting is a local preview, not a MIME email renderer. |
 | Folders, labels, subscription controls | Organize fictional/local messages only. A subscription action does not contact a sender or unsubscribe an address. |
-| Undo | Reversible mailbox actions retain up to 20 prior state snapshots in this tab. These can include earlier draft text and attachment metadata. Completed timer transitions clear the history. |
+| Undo | Reversible mailbox actions retain up to 20 prior state snapshots in this tab. These can include earlier draft text and attachment metadata. Completed timers, simulated recipient opens and recalls clear the history. |
 | Verification | Uses a demonstration control. No identity check takes place. |
 | Membership | Uses a demonstration control. No payment takes place. |
 | Persistence | The app does not use cookies, localStorage, IndexedDB, or a database. Refreshing resets its state, including drafts, queued actions, settings, and signature. |
@@ -27,7 +28,7 @@ Publishing or downloading this repository involves GitHub. Stars, issues, pull r
 
 Printing uses the browser's print interface and can create a paper or saved PDF copy outside the demo. Opening a link or choosing the GitHub feedback link leaves the local app and is subject to the destination's policies. No feedback message is submitted automatically.
 
-Spell check is optional and uses the browser or device's own settings. It is not an offline proofreading service supplied by TMail. For example, [Chrome's basic spell check does not send entered text to Google, while Enhanced spell check does](https://support.google.com/chrome/answer/12027911?hl=en). Operating-system keyboards, browser extensions, browser translation, printing services, and device-level sync remain outside the application's control.
+Spell check is optional and uses the browser or device's own settings. It is not an offline proofreading service supplied by T-Mail. For example, [Chrome's basic spell check does not send entered text to Google, while Enhanced spell check does](https://support.google.com/chrome/answer/12027911?hl=en). Operating-system keyboards, browser extensions, browser translation, printing services, and device-level sync remain outside the application's control.
 
 The session storage display estimates serialized mailbox data and selected/sample attachment-entry sizes. It excludes Undo snapshots and browser/runtime overhead. The attachment browser includes metadata in Spam and Trash until erased. It is not a measurement of browser process memory, a hosted storage allowance, or evidence that attachment bytes have been stored.
 

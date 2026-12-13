@@ -1,3 +1,4 @@
+import {PLUS_DELAYS, RECALL_MS, copyStatus, privateRecipients, recipientReview, replacementDraft} from './plus.js';
 import {getBadgeState} from './badges.js';
 import {applyTranslations,getLocale,localeOptions,setLocale,t} from './i18n.js';
 import {insertTextAtSelection} from './text.js';
@@ -9,7 +10,7 @@ const SELF='you@tmail.example';
 const created=Date.now();
 const sample=(id,sender,address,subject,body,extra={})=>({id,sender,address,subject,body,to:[SELF],cc:[],bcc:[],initials:sender.slice(0,1),folder:'inbox',category:'primary',read:false,starred:false,important:false,verified:false,plan:'free',createdAt:created-60_000,...extra});
 const seed=[
-  sample('welcome','The TMail team','hello@tmail.example','A quieter inbox starts here.', 'Hello Alex,\n\nWelcome to TMail — Trust Email. We’re exploring an email service with useful everyday tools, clear identity information and less data collection.\n\nTry search, folders, labels, bulk actions or a demo draft. Every action stays in this tab. Send only simulates delivery; no email leaves your device. Refreshing clears all changes.\n\nA gray badge means a simulated identity check. A blue badge means the same simulated check plus a membership style. Payment never substitutes for verification.\n\nYour feedback will help shape what comes next.\n\nThe TMail team', {verified:true,plan:'plus',starred:true,important:true,read:true}),
+  sample('welcome','The T-Mail team','hello@tmail.example','A quieter inbox starts here.', 'Hello Alex,\n\nWelcome to T-Mail — Trust Email. We’re exploring an email service with useful everyday tools, clear identity information and less data collection.\n\nTry search, folders, labels, bulk actions or a demo draft. Every action stays in this tab. Send only simulates delivery; no email leaves your device. Refreshing clears all changes.\n\nA gray badge means a simulated identity check. A blue badge means the same simulated check plus a membership style. Payment never substitutes for verification.\n\nYour feedback will help shape what comes next.\n\nThe T-Mail team', {verified:true,plan:'plus',starred:true,important:true,read:true}),
   sample('design','Maya Chen','maya@example.test','Same trust. A different shade.', 'Hi Alex,\n\nA badge should explain exactly what it means. Click the badge to see identity and membership separately.\n\nNeither badge color guarantees that a sender is honest or an email is safe. A real identity-check method, costs and appeals process still need to be designed.\n\nCan you understand both states without guessing?\n\nMaya', {verified:true,starred:true,color:'avatar-mint',labels:['label-project']}),
   sample('privacy','Privacy workshop','workshop@example.test','Good privacy starts with less data.', 'Hello Alex,\n\nThis demo has no trackers, remote images, third-party scripts or persistent message storage. Drafts, attachment metadata and settings stay in memory until refresh.\n\nA future service still needs account security, encryption design, logging limits, backup recovery, safe mail rendering and independent review. Those features are not implemented here.\n\nBrowser spelling services and keyboard apps have their own privacy settings. Spelling assistance is off by default in this demo.\n\nPlease use fictional information while exploring.',{verified:true,category:'updates',color:'avatar-lavender',labels:['label-project']}),
   sample('receipt','Corner Studio','receipts@example.test','Your fictional stationery receipt 🧾','Hello Alex,\n\nHere is a made-up receipt for a notebook and pen. This message helps demonstrate the Purchases view and attachment manager.\n\nThe attached filename and size are sample metadata; no actual file exists or can be downloaded.\n\nCorner Studio',{category:'purchases',attachments:[{id:'sample-receipt',name:'sample-receipt.pdf',size:24576,type:'application/pdf'}],color:'avatar-peach'}),
@@ -21,7 +22,7 @@ const seed=[
 ];
 let mailbox=createMailbox(seed,{folders:[],labels:[{id:'label-project',name:'Project'},{id:'label-personal',name:'Personal'}]});
 const state={folder:'inbox',selected:'welcome',query:'',category:'all',checked:new Set(),verified:true,plan:'free'};
-const settings={theme:'system',density:'comfortable',fullScreen:false,shortcuts:true,spellcheck:false,signature:'Best,\nAlex'};
+const settings={hold:10,theme:'system',density:'comfortable',fullScreen:false,shortcuts:true,spellcheck:false,signature:'Best,\nAlex'};
 let counter=0,composeId=null,composeAttachments=[],composeLabels=[],formatting=normalizeFormatting(),plainMode=true,previousBody='',lastTextTarget=null,lastSelection={start:0,end:0},currentBadgeDetails=null;
 const $=selector=>document.querySelector(selector);
 const composeDialog=$('#compose-dialog'),utilityDialog=$('#utility-dialog'),badgeDialog=$('#badge-dialog');
@@ -50,6 +51,9 @@ function panel(title, nodes = []) {
 }
 
 const closePanel = () => utilityDialog.close();
+utilityDialog.addEventListener('close', () => {
+  if (!utilityDialog.open) $('#utility-content').replaceChildren();
+});
 
 function errorMessage(error) {
   const messages = {
@@ -60,7 +64,10 @@ function errorMessage(error) {
     invalidTime: 'Choose a valid date and time.',
     duplicateName: 'That name is already in use.',
     invalidName: 'Enter a unique, non-empty name.',
-    sendWindowClosed: 'The undo-send window has closed. A Sent message cannot be recalled.',
+    sendWindowClosed: 'The send window closed. Check Sent for Plus recall eligibility.',
+    plusRequired: 'Enable the Plus preview first.',
+    copyUnavailable: 'This copy is no longer eligible. Check its status in Sent.',
+    externalReviewRequired: 'Review outside domains before continuing.',
     cannotSnooze: 'This message cannot be snoozed in its current folder.',
     messageNotDraft: 'Open this message as a draft first.',
     draftRequired: 'This message is no longer a draft. Open it from its current folder.',
@@ -314,9 +321,198 @@ function renderAttachmentRows(container, attachments, onRemove = null) {
   }
 }
 
+function selectPlan(plan) {
+  state.plan = plan;
+  $('#plan-select').value = plan;
+  updateAccount();
+  render();
+  announce(t(state.verified ? (plan === 'plus' ? 'statusPlus' : 'statusFree') : 'statusNoBadge'));
+}
+
+function showPlus() {
+  const active = state.plan === 'plus';
+  const content = element('div', '', 'utility-stack plus-stack');
+  content.append(eng('Local preview only. No account, payment, real mail or read tracking. Switching plans never changes your verification level.'));
+  const features = [
+    ['undoWindow', 'Free gives you 10 seconds. Plus lets you hold a new send for up to two minutes. Scheduled mail uses its chosen time.'],
+    ['recall', 'Withdraw selected unread @tmail.example copies for 15 minutes after simulated delivery. Opened and external copies stay out of reach.'],
+    ['replacement', 'Correct the original draft and address it only to people whose copies you withdrew. You review it again before sending.'],
+    ['recipientCheck', 'Check outside domains, including Bcc, and move a visible list to Bcc before sending.'],
+  ];
+  for (const [key, description] of features) {
+    const row = element('div', '', 'plus-feature');
+    row.append(element('strong', t(key)), eng(description));
+    content.append(row);
+  }
+  if (active) {
+    const label = element('label', t('undoWindow'));
+    const select = element('select');
+    select.id = 'plus-delay';
+    for (const seconds of PLUS_DELAYS) select.add(new Option(t('seconds', {count: number(seconds)}), String(seconds)));
+    select.value = String(settings.hold);
+    select.onchange = () => { settings.hold = Number(select.value); };
+    label.append(select);
+    content.append(label);
+    content.append(button(t('sampleDraft'), () => {
+      closePanel();
+      openCompose(null, {
+        to: 'maya@tmail.example, alex@tmail.example', cc: 'sam@example.test',
+        subject: 'Change of meeting time', body: 'Hi team, our meeting starts at 3 pm. See you there! 👋',
+      });
+    }, 'primary-button'));
+  }
+  content.append(button(t(active ? 'backFree' : 'tryPlus'), () => {
+    selectPlan(active ? 'free' : 'plus');
+    if (active) closePanel();
+    else {
+      showPlus();
+      $('#plus-delay').focus();
+    }
+  }, active ? 'secondary-button' : 'primary-button'));
+  panel(t('plusTools'), [content]);
+}
+
+function showCopies(id, selected = null, notice = '') {
+  const message = messageById(id);
+  if (state.plan !== 'plus' || message?.folder !== 'sent' || !message.copies) return closePanel();
+  const content = element('div', '', 'utility-stack plus-stack');
+  const now = Date.now();
+  const deadline = message.sentAt + RECALL_MS;
+  const title = element('strong', message.subject || t('noSubject'));
+  title.dir = 'auto';
+  content.append(title, eng('Sender view · simulated copies only. Select unread T-Mail recipients to recall. External mail, opened copies and saved copies cannot be withdrawn. No real read receipts are collected.'));
+  if (notice) {
+    const result = element('div', notice, 'notice');
+    result.setAttribute('role', 'status');
+    content.append(result);
+  }
+  const checks = [];
+  const recall = button('', () => {
+    const addresses = checks.filter(input => input.checked).map(input => input.value);
+    if (act({type: 'recall', ids: [id], addresses, plan: state.plan}, {quiet: true})) {
+      showCopies(id, null, t('recalledCount', {count: number(addresses.length)}));
+    }
+  }, 'primary-button');
+  const sync = () => {
+    const count = checks.filter(input => input.checked).length;
+    recall.disabled = !count;
+    recall.textContent = t('recallCount', {count: number(count)});
+  };
+  const chosen = () => new Set(checks.filter(input => input.checked).map(input => input.value));
+  for (const copy of message.copies) {
+    const status = copyStatus(message, copy, now);
+    const row = element('div', '', 'copy-row');
+    const label = element('label', '', 'check-label');
+    if (status === 'unread') {
+      const input = element('input');
+      input.type = 'checkbox';
+      input.checked = selected ? selected.has(copy.address) : true;
+      input.value = copy.address;
+      input.onchange = sync;
+      checks.push(input);
+      label.append(input);
+    }
+    const address = element('bdi', copy.field.toUpperCase() + ' · ' + copy.address);
+    address.dir = 'ltr';
+    label.append(address);
+    row.append(label, element('span', t('copy_' + status), 'copy-status'));
+    if (status === 'unread') {
+      row.append(button(t('simulateOpen'), () => {
+        if (act({type: 'open-copy', ids: [id], addresses: [copy.address], plan: state.plan}, {quiet: true})) {
+          showCopies(id, chosen());
+        }
+      }, 'small-button'));
+    }
+    content.append(row);
+  }
+  if (checks.length) {
+    const timer = element('span', '', 'hold-time');
+    timer.id = 'recall-timer';
+    timer.dataset.id = id;
+    timer.dataset.until = String(deadline);
+    timer.textContent = remaining(deadline);
+    sync();
+    content.append(timer, recall);
+  }
+  if (message.copies.some(copy => copy.status === 'recalled')) {
+    content.append(eng('A replacement keeps the text and attachment details. Only recalled addresses are included, in their original To, Cc or Bcc fields. Review before sending.'));
+    content.append(button(t('replacement'), () => {
+      const draft = replacementDraft(messageById(id), state.plan);
+      closePanel();
+      openCompose(null, draft);
+    }));
+  }
+  content.append(button(t('close'), closePanel));
+  panel(t('recall'), [content]);
+  title.tabIndex = -1;
+  title.focus();
+}
+
+function remaining(until) {
+  return t('timeLeft', {count: number(Math.max(0, Math.ceil((until - Date.now()) / 1000)))});
+}
+
+function renderSendStatus(message) {
+  const status = $('#send-status');
+  status.replaceChildren();
+  status.hidden = true;
+  if (message?.folder === 'outbox') {
+    const timer = element('strong', remaining(message.pendingUntil), 'hold-time');
+    timer.id = 'hold-timer';
+    timer.dataset.until = String(message.pendingUntil);
+    status.append(timer, button(t('cancelEdit'), () => {
+      if (act({type: 'cancel-send', ids: [message.id]})) {
+        state.selected = message.id;
+        navigate('drafts');
+        openCompose(messageById(message.id));
+      }
+    }, 'primary-button'));
+  } else if (message?.folder === 'sent' && message.copies) {
+    const count = message.copies.filter(copy => copy.status === 'recalled').length;
+    status.append(element('strong', count ? t('recalledCount', {count: number(count)}) : t('plusTools')));
+    status.append(button(t('recall'), () => state.plan === 'plus' ? showCopies(message.id) : showPlus(), 'secondary-button'));
+  }
+  status.hidden = !status.childElementCount;
+}
+
+function addRecipientReview(content, recipients, proceed) {
+  const {visible, externalDomains, internalCount} = recipientReview(recipients);
+  const summary = element('div', '', 'plus-feature');
+  summary.append(element('strong', t('recipientCheck')));
+  summary.append(eng(`${internalCount} T-Mail address(es). Only unread @tmail.example copies can be recalled within 15 minutes after simulated delivery.`));
+  if (externalDomains.length) {
+    const domains = element('bdi', externalDomains.join(', '));
+    domains.dir = 'ltr';
+    summary.append(eng('Outside domains including Bcc · no recall'), domains);
+    const confirm = element('label', '', 'check-label');
+    const check = element('input');
+    check.type = 'checkbox';
+    proceed.disabled = true;
+    check.onchange = () => { proceed.disabled = !check.checked; };
+    confirm.append(check, element('span', t('reviewExternal')));
+    summary.append(confirm);
+  }
+  if (visible > 1) {
+    summary.append(eng('Keep addresses private from each other by moving all To and Cc recipients to Bcc. This returns you to the draft for review.'));
+    summary.append(button(t('moveBcc'), () => {
+      const hidden = privateRecipients(recipients, state.plan);
+      $('#draft-recipient').value = hidden.to;
+      $('#draft-cc').value = hidden.cc;
+      $('#draft-bcc').value = hidden.bcc;
+      $('#extra-recipients').hidden = false;
+      $('#cc-toggle').setAttribute('aria-expanded', 'true');
+      closePanel();
+      saveCurrentDraft();
+      $('#draft-bcc').focus();
+    }));
+  }
+  content.append(summary);
+}
+
 function renderReader() {
   const message = messageById(state.selected);
   const reader = $('#message-reader');
+  renderSendStatus(message);
   reader.classList.toggle('empty-reader', !message);
   for (const selector of ['#message-text', '#reader-attachments', '#reader-labels', '#reader-actions', '#recipient-content']) {
     $(selector).replaceChildren();
@@ -363,7 +559,10 @@ function renderReader() {
     add('editDraft', () => openCompose(message));
   } else if (message.folder === 'outbox') {
     add('cancelSend', () => {
-      if (act({type: 'cancel-send', ids: [message.id]})) navigate('drafts');
+      if (act({type: 'cancel-send', ids: [message.id]})) {
+        state.selected = message.id;
+        navigate('drafts');
+      }
     });
   } else if (message.folder === 'scheduled') {
     add('editSchedule', () => {
@@ -386,13 +585,14 @@ function renderReader() {
     $('#reader-time').hidden = false;
     $('#reader-time').lang = 'en';
     $('#reader-time').textContent = message.folder === 'outbox'
-      ? `Simulated send is waiting until ${dateText(at)}. Use Cancel send before then. No email will leave this tab.`
+      ? 'Use the countdown above to cancel before simulated delivery. No email will leave this tab.'
       : `${message.folder === 'snoozed' ? 'Returns to its previous folder' : 'Simulates sending'} at ${dateText(at)}. This tab must remain open; refreshing cancels all timers.`;
   }
   $('#message-footnote').textContent = t(ownMessage(message) ? 'localMessageFootnote' : 'sampleFootnote');
 }
 
 function render({keepSelection = false} = {}) {
+  $('#plus-tools').textContent = t(state.plan === 'plus' ? 'plusTools' : 'tryPlus');
   renderNavigation();
   renderList(keepSelection);
   renderReader();
@@ -467,6 +667,8 @@ function openCompose(existing = null, prefill = {}) {
   $('#draft-bcc').value = recipientText('bcc');
   $('#draft-subject').value = draft.subject || '';
   $('#draft-body').value = draft.body || '';
+  $('#compose-plus').hidden = state.plan !== 'plus';
+  $('#compose-plus').textContent = t('plusHold', {count: number(settings.hold)});
   previousBody = $('#draft-body').value;
   composeAttachments = structuredClone(draft.attachments || []);
   composeLabels = [...(draft.labels || [])];
@@ -572,23 +774,27 @@ function reviewDraft(onContinue) {
     paragraph.className = 'notice';
     content.append(paragraph);
   }
-  content.append(
-    button(t('continueDemo'), () => { closePanel(); onContinue(); }, 'primary-button'),
-    button(t('backToDraft'), closePanel),
-  );
+  const proceed = button(t('continueDemo'), () => {
+    closePanel();
+    onContinue({plan: state.plan, externalReviewed: state.plan === 'plus' && !proceed.disabled});
+  }, 'primary-button');
+  if (state.plan === 'plus') addRecipientReview(content, validation.recipients, proceed);
+  content.append(proceed, button(t('backToDraft'), closePanel));
   panel(t('review'), [content]);
 }
 
 function sendDraft() {
-  reviewDraft(() => {
+  reviewDraft(options => {
     const id = composeId;
-    if (!act({type: 'send', ids: [id], delayMs: SEND_DELAY_MS})) return;
+    const delayMs = options.plan === 'plus' ? settings.hold * 1000 : SEND_DELAY_MS;
+    if (!act({type: 'send', ids: [id], delayMs, ...options})) return;
     composeDialog.close();
-      clearComposerBuffer();
+    clearComposerBuffer();
     navigate('outbox');
     state.selected = id;
     render();
-    announce(t('sendQueued'));
+    announce(t('sendQueued', {count: number(delayMs / 1000)}));
+    $('#send-status button').focus();
   });
 }
 
@@ -598,7 +804,7 @@ function dateInputValue(time) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function timePanel(mode, ids) {
+function timePanel(mode, ids, options = {}) {
   const form = element('form', '', 'utility-stack');
   form.append(eng(mode === 'schedule'
     ? 'Choose when to simulate sending. This tab must remain open; refreshing erases schedules. Real server scheduling is not implemented.'
@@ -623,7 +829,7 @@ function timePanel(mode, ids) {
       return;
     }
     try {
-      mailbox = applyMailboxAction(mailbox, {type: mode, ids, at});
+      mailbox = applyMailboxAction(mailbox, {type: mode, ids, at, ...options});
       closePanel();
       if (mode === 'schedule') {
         composeDialog.close();
@@ -771,7 +977,7 @@ function printMessage(message) {
   const area = $('#print-area');
   area.replaceChildren();
   area.append(element('h1', message.subject || t('noSubject')));
-  const metadata = `TMail — Trust Email · LOCAL DEMO\n${message.address || SELF}\nTo: ${(message.to || []).join(', ')}${message.cc?.length ? '\nCc: ' + message.cc.join(', ') : ''}`;
+  const metadata = `T-Mail — Trust Email · LOCAL DEMO\n${message.address || SELF}\nTo: ${(message.to || []).join(', ')}${message.cc?.length ? '\nCc: ' + message.cc.join(', ') : ''}`;
   const meta = element('p', metadata, 'print-meta');
   meta.dir = 'auto';
   area.append(meta);
@@ -864,7 +1070,7 @@ function showStorage() {
   const referencedBytes = references.reduce((sum, file) => sum + file.size, 0);
   const nodes = [
     eng(`Current mailbox data: approximately ${bytes(textBytes)} of UTF-8 serialized text and metadata.`),
-    eng(`Selected or sample file sizes: ${bytes(referencedBytes)} across ${references.length} metadata entries. These file bytes are not loaded or stored by TMail.`),
+    eng(`Selected or sample file sizes: ${bytes(referencedBytes)} across ${references.length} metadata entries. These file bytes are not loaded or stored by T-Mail.`),
     eng('This is a session data estimate, not an account quota or browser memory measurement. It excludes the JavaScript runtime, undo snapshots, UI and browser overhead. Refreshing discards all demo state.'),
     eng('Use Trash to restore or erase local messages. A production quota, encrypted storage and retention controls require the future email service.'),
     button(t('trash'), () => { closePanel(); navigate('trash'); }),
@@ -905,7 +1111,7 @@ function showHelp() {
   const list = element('ul');
   list.lang = 'en';
   for (const text of [
-    'Compose a fictional message, save it, reopen it from Drafts, then simulate sending. Outbox offers a 10-second cancel window. Sent is only a simulation.',
+    'Compose a fictional message, save it, reopen it from Drafts, then simulate sending. Free offers 10 seconds to cancel. Try Plus for up to 120 seconds, recipient checks and selective 15-minute recall of unread @tmail.example copies in Sent.',
     'Select messages for bulk read/unread, archive, spam, trash, folder and label actions. Undo reverses the most recent eligible action. Permanent erasure clears undo history.',
     'Scheduled send and snooze are evaluated while this tab is open. Refreshing or closing it erases them. Timers are not a production scheduling service.',
     'Rich mode uses a plain text editor plus a safe formatting preview. Select words for text marks; font, size, color, alignment and lists affect the entire body.',
@@ -924,7 +1130,7 @@ function showHelp() {
 
 function showAbout() {
   const nodes = [
-    eng('TMail — Trust Email is an early open-source email concept. This working local prototype demonstrates organization, composition and transparent badge styling.'),
+    eng('T-Mail — Trust Email is an early open-source email concept. This working local prototype demonstrates organization, composition and transparent badge styling.'),
     eng('All sample senders and messages are fictional. No accounts, real email delivery, identity checks, payments or audited encryption are implemented.'),
     eng('The code makes no outbound content requests. Static assets are served locally. Clicking the GitHub feedback link or a link you add opens that external site; browser and operating-system services have their own privacy settings.'),
     eng('Public source makes the work inspectable. A live service also needs security, privacy, deliverability, abuse handling and operating readiness. Stars and feedback show interest; they are not safety evidence.'),
@@ -997,11 +1203,8 @@ $('#verification-select').addEventListener('change', event => {
   updateAccount();
   announce(t(state.verified ? 'statusVerified' : 'statusUnverified'));
 });
-$('#plan-select').addEventListener('change', event => {
-  state.plan = event.target.value;
-  updateAccount();
-  announce(t(state.verified ? (state.plan === 'plus' ? 'statusPlus' : 'statusFree') : 'statusNoBadge'));
-});
+$('#plan-select').addEventListener('change', event => selectPlan(event.target.value));
+$('#plus-tools').addEventListener('click', showPlus);
 $('#account-status').addEventListener('click', () => showBadgeDetails(`Alex Morgan · ${t('demoAccount')}`, getBadgeState(state)));
 $('#search-input').addEventListener('input', event => {
   state.query = event.target.value;
@@ -1032,7 +1235,7 @@ $('#undo-button').addEventListener('click', () => {
   if (canUndo) mailbox = undoMailbox(mailbox, now);
   render();
   if (canUndo) announce(t('undone'));
-  else announce('No eligible action remains to undo. Completed simulated sends cannot be recalled.', true);
+  else announce('No eligible action remains to undo. Check Sent for Plus recall options.', true);
 });
 $('#refresh-button').addEventListener('click', () => {
   mailbox = processDueMessages(mailbox);
@@ -1087,7 +1290,7 @@ $('#compose-form').addEventListener('submit', event => {
   event.preventDefault();
   sendDraft();
 });
-$('#schedule-draft').addEventListener('click', () => reviewDraft(() => timePanel('schedule', [composeId])));
+$('#schedule-draft').addEventListener('click', () => reviewDraft(options => timePanel('schedule', [composeId], options)));
 $('#compose-label').addEventListener('click', () => {
   saveCurrentDraft();
   organize([composeId], true);
@@ -1218,10 +1421,21 @@ document.addEventListener('keydown', event => {
   else if (key === 's') { event.preventDefault(); $('#star-message').click(); }
 });
 setInterval(() => {
+  const timer = $('#hold-timer');
+  if (timer) timer.textContent = remaining(Number(timer.dataset.until));
+  const recall = $('#recall-timer');
+  if (utilityDialog.open && recall) {
+    const until = Number(recall.dataset.until);
+    if (Date.now() >= until) showCopies(recall.dataset.id);
+    else recall.textContent = remaining(until);
+  }
   const next = processDueMessages(mailbox);
   if (next === mailbox) return;
+  const pendingId = state.folder === 'outbox' && state.selected;
   mailbox = next;
-  render();
+  if (pendingId && messageById(pendingId)?.folder === 'sent' && !state.checked.size && !state.query) {
+    navigate('sent');
+  } else render();
   announce(t('timersUpdated'));
 }, 1000);
 window.addEventListener('afterprint', () => $('#print-area').replaceChildren());

@@ -1927,3 +1927,61 @@ body>* {
 .fmt-size-large {
   font-size:17px
 }
+
+.plus-tools,.send-status,.plus-feature {
+  background:var(--blue-soft);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:11px 13px;
+  font-size:12px;
+  line-height:1.5;
+  overflow-wrap:anywhere
+}
+.plus-tools {
+  grid-column:1/-1;
+  margin-top:10px;
+  color:var(--blue);
+  font-weight:650
+}
+.send-status,.copy-row {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  flex-wrap:wrap;
+  justify-content:space-between
+}
+.send-status {
+  margin:15px 0
+}
+.plus-feature,.plus-stack {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+  overflow-wrap:anywhere
+}
+.plus-feature strong,.hold-time {
+  color:var(--blue);
+  font-variant-numeric:tabular-nums
+}
+.plus-feature p,.plus-stack p {
+  margin:0;
+  color:var(--ink);
+  font-size:12px
+}
+.plus-feature button {
+  background:var(--panel)
+}
+.copy-row {
+  padding:10px 0;
+  border-block-end:1px solid var(--border);
+  font-size:12px
+}
+.copy-row label,.plus-feature label {
+  min-width:0;
+  white-space:normal;
+  color:var(--ink)
+}
+.copy-status {
+  color:var(--muted);
+  font-weight:600
+}

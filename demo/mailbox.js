@@ -1,7 +1,9 @@
 /**
- * TMail's in-memory mailbox simulation. No persistence, network or mail transport.
+ * T-Mail's in-memory mailbox simulation. No persistence, network or mail transport.
  * All exported actions return new data and never mutate the supplied mailbox.
  */
+import { changeCopies, deliveryCopies, recipientReview, PLUS_DELAYS } from "./plus.js";
+
 export const PHYSICAL_FOLDERS = Object.freeze([
   "inbox", "sent", "drafts", "outbox", "scheduled", "snoozed", "archive", "spam", "trash",
 ]);
@@ -175,6 +177,7 @@ function commit(box, next, record = true) {
 
 function cleanTimers(message) {
   const next = { ...message };
+  delete next.plusSend;
   delete next.pendingUntil;
   delete next.scheduledAt;
   delete next.snoozeUntil;
@@ -202,13 +205,15 @@ export function draftToMessage(draft, { id = draft?.id, now = Date.now() } = {})
     const value = key === "to" ? draft.to ?? draft.recipient : draft[key];
     recipientInput[key] = Array.isArray(value) ? value.join(", ") : plain(value);
   }
+  const cleanDraft = cleanTimers(draft);
+  for (const key of ["copies", "simulated", "sentAt"]) delete cleanDraft[key];
   return normalizeMessage({
     sender: "You · local demo",
     address: "you@tmail.example",
     initials: "A",
     date: "Just now",
     createdAt: now,
-    ...clone(draft),
+    ...clone(cleanDraft),
     id,
     updatedAt: now,
     body,
@@ -250,6 +255,8 @@ export function applyMailboxAction(box, action, now = Date.now()) {
   const requireDrafts = () => {
     if (selected.some((message) => message.folder !== "drafts")) fail("draftRequired");
     if (selected.some((message) => validateDraft(message).errors.length)) fail("invalidRecipients");
+    if (action.plan === "plus" && action.externalReviewed !== true &&
+        selected.some(message => recipientReview(message).externalDomains.length)) fail("externalReviewRequired");
   };
 
   switch (action.type) {
@@ -327,14 +334,26 @@ export function applyMailboxAction(box, action, now = Date.now()) {
       requireDrafts();
       const delayMs = action.delayMs ?? SEND_DELAY_MS;
       if (!Number.isFinite(delayMs) || delayMs < 1 || delayMs > 120_000) fail("invalidSendDelay");
-      update((message) => ({ ...cleanTimers(message), folder: "outbox", pendingUntil: now + delayMs, read: true }));
+      if (action.plan !== "plus" && delayMs > SEND_DELAY_MS) fail("plusRequired");
+      if (action.plan === "plus" && !PLUS_DELAYS.includes(delayMs / 1000)) fail("invalidSendDelay");
+      update((message) => ({ ...cleanTimers(message), plusSend: action.plan === "plus", folder: "outbox", pendingUntil: now + delayMs, read: true }));
       break;
     }
     case "schedule":
       requireFuture();
       requireDrafts();
-      update((message) => ({ ...cleanTimers(message), folder: "scheduled", scheduledAt: action.at, read: true }));
+      update((message) => ({ ...cleanTimers(message), plusSend: action.plan === "plus", folder: "scheduled", scheduledAt: action.at, read: true }));
       break;
+    case "recall":
+    case "open-copy": {
+      const [message] = selected;
+      if (selected.length !== 1 || ids.size !== 1 || message.folder !== "sent" ||
+          !message.simulated || !message.copies || !Number.isFinite(message.sentAt)) fail("copyUnavailable");
+      const copies = changeCopies(message, action, now);
+      update(item => ({ ...item, copies }));
+      // Undo must never reopen a withdrawn copy or rewind a recipient opening it.
+      return { ...next, history: [] };
+    }
     case "cancel-send":
       if (selected.some((message) => message.folder !== "outbox")) fail("sendWindowClosed");
       update((message) => ({ ...cleanTimers(message), folder: "drafts" }));
@@ -377,7 +396,10 @@ export function processDueMessages(box, now = Date.now()) {
     if ((message.folder === "outbox" && Number.isFinite(message.pendingUntil) && message.pendingUntil <= now) ||
         (message.folder === "scheduled" && Number.isFinite(message.scheduledAt) && message.scheduledAt <= now)) {
       changed = true;
-      return { ...cleanTimers(message), folder: "sent", read: true, sentAt: now, simulated: true };
+      // A suspended tab must not grant a fresh recall window on wake.
+      const sentAt = message.folder === "scheduled" ? message.scheduledAt : message.pendingUntil;
+      return { ...cleanTimers(message), folder: "sent", read: true, sentAt, simulated: true,
+        ...(message.plusSend ? { copies: deliveryCopies(message) } : {}) };
     }
     if (message.folder === "snoozed" && Number.isFinite(message.snoozeUntil) && message.snoozeUntil <= now) {
       changed = true;
@@ -385,7 +407,7 @@ export function processDueMessages(box, now = Date.now()) {
     }
     return message;
   });
-  // A past timer cannot be revived by undo, and simulated Sent cannot be recalled.
+  // Undo cannot rewind delivery. Plus recall only changes simulated recipient access.
   return changed ? { ...box, messages, history: [] } : box;
 }
 
@@ -393,10 +415,11 @@ export function undoMailbox(box, now = Date.now()) {
   const current = processDueMessages(box, now);
   if (!current.history.length) return current;
   const restored = clone(current.history.at(-1));
+  const active = new Map(current.messages.map(message => [message.id, message.folder]));
   restored.messages = restored.messages.map((message) => {
-    // Undoing a cancellation or deletion must not restart an elapsed send window.
-    if ((message.folder === "outbox" && message.pendingUntil <= now) ||
-        (message.folder === "scheduled" && message.scheduledAt <= now)) {
+    // Undo can restore draft text, but must never restart a cancelled send.
+    if ((message.folder === "outbox" && (message.pendingUntil <= now || active.get(message.id) !== "outbox")) ||
+        (message.folder === "scheduled" && (message.scheduledAt <= now || active.get(message.id) !== "scheduled"))) {
       return { ...cleanTimers(message), folder: "drafts" };
     }
     if (message.folder === "snoozed" && message.snoozeUntil <= now) {
