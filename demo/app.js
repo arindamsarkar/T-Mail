@@ -1,412 +1,1233 @@
-import { getBadgeState } from "./badges.js";
-import { applyTranslations, getLocale, localeOptions, setLocale, t } from "./i18n.js";
-import { buildDemoDraft, insertTextAtSelection } from "./text.js";
+import {getBadgeState} from './badges.js';
+import {applyTranslations,getLocale,localeOptions,setLocale,t} from './i18n.js';
+import {insertTextAtSelection} from './text.js';
+import {createMailbox,selectMessages,applyMailboxAction,undoMailbox,processDueMessages,validateDraft,replyDraft,SEND_DELAY_MS} from './mailbox.js';
+import {normalizeFormatting,addFormatMark,rebaseFormatting,formattedSegments,safeLink} from './formatting.js';
 
-// Fictional data only. No browser storage, requests, account system, or mail transport.
-const messages = [
-  {
-    id: "welcome", sender: "The Open Verified team", address: "hello@openverified.example", initials: "ov",
-    subject: "A quieter inbox starts here.", date: "10:42", category: "THE FIRST CHAPTER", color: "",
-    verified: true, plan: "plus", starred: true, folder: "inbox",
-    snippet: "A small beginning for a more thoughtful email experience.",
-    paragraphs: [
-      "Hello Alex,",
-      "Welcome to a small beginning. We’re exploring what email could feel like when privacy, clarity, and a little breathing room come first.",
-      "The idea is simple: a gray badge for a verified identity, and an optional blue glow for members who support the service. The identity standard stays the same. Payment never substitutes for verification.",
-      "This is a local concept, so everything you see is fictional. Try the badge playground, search the inbox, or write a demo draft. Nothing is sent, and refreshing starts fresh.",
-      "Your feedback will help shape what comes next.",
-      "A calmer inbox, together.\nThe Open Verified Mail team",
-    ],
-  },
-  {
-    id: "design", sender: "Maya Chen", address: "maya@example.test", initials: "M", color: "avatar-mint",
-    subject: "Same trust. A different shade.", date: "09:18", category: "THE BADGE IDEA",
-    verified: true, plan: "free", starred: true, folder: "inbox", snippet: "A badge should tell you exactly what it means.",
-    paragraphs: [
-      "Hi Alex,",
-      "Here’s the proposed distinction: gray means an identity check was completed. Blue means the same identity check was completed and the person has a Plus membership.",
-      "Click a badge to see identity status and membership separately. Neither color promises that someone is honest or that an email is safe.",
-      "In this prototype, all of those checks are simulated. A real verification method, review process, and appeal system still need to be designed and independently evaluated.",
-      "What would make this easier to understand?\nMaya",
-    ],
-  },
-  {
-    id: "privacy", sender: "Privacy workshop", address: "workshop@example.test", initials: "P", color: "avatar-lavender",
-    subject: "Good privacy starts with less data.", date: "Yesterday", category: "PRIVACY, IN PRACTICE",
-    verified: true, plan: "free", starred: false, folder: "inbox", snippet: "Making commitments we can explain and inspect.",
-    paragraphs: [
-      "Hello Alex,",
-      "This demo contains no trackers, remote fonts, third-party scripts, or persistent message storage. It keeps its fictional messages and your demo drafts in this tab’s memory.",
-      "That is a useful starting point, not evidence that a future email service is secure. Account protection, encryption design, minimal logging, backups, deletion, and abuse handling need separate implementation and review.",
-      "The local server still receives requests for the demo’s static files and may log them. No message content is intentionally sent anywhere by this demo code.",
-      "We want privacy claims to stay specific and testable. Please keep real personal information out of the demo.",
-      "The privacy workshop",
-    ],
-  },
-  {
-    id: "roadmap", sender: "Community notebook", address: "community@example.test", initials: "C", color: "avatar-peach",
-    subject: "Help shape the next chapter.", date: "Yesterday", category: "BUILDING IN THE OPEN",
-    verified: false, plan: "free", starred: false, folder: "inbox", snippet: "What would earn a place beside your current inbox?",
-    paragraphs: [
-      "Hey Alex,",
-      "We’re starting with a public repository and a local concept so people can try the idea and tell us where it falls short.",
-      "Community interest, including genuine stars and useful feedback, will guide whether we work toward a live beta. Stars alone are not a launch gate or a safety measure.",
-      "Before accepting real mail or identities, we need a credible security review, reliable delivery and recovery, a sustainable operating plan, and a clear privacy policy.",
-      "For now, what is the single most useful thing we should build next?",
-      "The community notebook",
-    ],
-  },
-  {
-    id: "membership", sender: "Sam Rivera", address: "sam@example.test", initials: "S", color: "avatar-slate",
-    subject: "A membership is not an identity check.", date: "Mon", category: "AN IMPORTANT DISTINCTION",
-    verified: false, plan: "plus", starred: false, folder: "inbox", snippet: "Why a paid account can still have no badge.",
-    paragraphs: [
-      "Hi Alex,",
-      "This fictional sender has a Plus membership but no verified identity. Notice that there is no verification badge next to the name.",
-      "The proposed rule is straightforward: payment changes style only after verification. If a paid membership expires, a still-valid verified identity would keep its gray badge. If verification is revoked, the badge disappears regardless of membership.",
-      "Use the controls on your account to explore each state. The controls only change a local UI preview; they do not prove anyone’s identity.",
-      "Sam",
-    ],
-  },
-  {
-    id: "languages", sender: "A world of words 🌍", address: "languages@example.test", initials: "🌍", color: "avatar-mint",
-    subject: "नमस्ते · হ্যালো · مرحبًا · 你好 👋🏽", date: "Mon", category: "LANGUAGES & EMOJI",
-    verified: true, plan: "free", starred: false, folder: "inbox", snippet: "Hello · سلام · Hola · Bonjour · 日本語 · 한국어 ✨",
-    paragraphs: [
-      "Hello, world! 🌍 Every message can keep its own language, even when you change the interface language.",
-      "नमस्ते! अपने शब्दों में लिखें। 💙\nহ্যালো! নিজের ভাষায় লিখুন। ✨",
-      "مرحبًا! اكتب بلغتك. 🌿\nسلام! اپنی زبان میں لکھیں۔ ☕️",
-      "Hola, mundo. 👋🏽\nBonjour le monde. 🎉\n你好，世界！🌏\nこんにちは。🌸\n안녕하세요. 🚀",
-      "Emoji sequences stay together: 👨‍👩‍👧‍👦 · 🏳️‍🌈 · 🇮🇳 · 👍🏽. Your device and fonts determine the exact appearance.",
-      "This is a fictional Unicode text sample. Real international email-address delivery is not implemented.",
-    ],
-  },
+// Fictional samples only. No remote assets, accounts, storage, mail transport or tracking.
+const SELF='you@tmail.example';
+const created=Date.now();
+const sample=(id,sender,address,subject,body,extra={})=>({id,sender,address,subject,body,to:[SELF],cc:[],bcc:[],initials:sender.slice(0,1),folder:'inbox',category:'primary',read:false,starred:false,important:false,verified:false,plan:'free',createdAt:created-60_000,...extra});
+const seed=[
+  sample('welcome','The TMail team','hello@tmail.example','A quieter inbox starts here.', 'Hello Alex,\n\nWelcome to TMail — Trust Email. We’re exploring an email service with useful everyday tools, clear identity information and less data collection.\n\nTry search, folders, labels, bulk actions or a demo draft. Every action stays in this tab. Send only simulates delivery; no email leaves your device. Refreshing clears all changes.\n\nA gray badge means a simulated identity check. A blue badge means the same simulated check plus a membership style. Payment never substitutes for verification.\n\nYour feedback will help shape what comes next.\n\nThe TMail team', {verified:true,plan:'plus',starred:true,important:true,read:true}),
+  sample('design','Maya Chen','maya@example.test','Same trust. A different shade.', 'Hi Alex,\n\nA badge should explain exactly what it means. Click the badge to see identity and membership separately.\n\nNeither badge color guarantees that a sender is honest or an email is safe. A real identity-check method, costs and appeals process still need to be designed.\n\nCan you understand both states without guessing?\n\nMaya', {verified:true,starred:true,color:'avatar-mint',labels:['label-project']}),
+  sample('privacy','Privacy workshop','workshop@example.test','Good privacy starts with less data.', 'Hello Alex,\n\nThis demo has no trackers, remote images, third-party scripts or persistent message storage. Drafts, attachment metadata and settings stay in memory until refresh.\n\nA future service still needs account security, encryption design, logging limits, backup recovery, safe mail rendering and independent review. Those features are not implemented here.\n\nBrowser spelling services and keyboard apps have their own privacy settings. Spelling assistance is off by default in this demo.\n\nPlease use fictional information while exploring.',{verified:true,category:'updates',color:'avatar-lavender',labels:['label-project']}),
+  sample('receipt','Corner Studio','receipts@example.test','Your fictional stationery receipt 🧾','Hello Alex,\n\nHere is a made-up receipt for a notebook and pen. This message helps demonstrate the Purchases view and attachment manager.\n\nThe attached filename and size are sample metadata; no actual file exists or can be downloaded.\n\nCorner Studio',{category:'purchases',attachments:[{id:'sample-receipt',name:'sample-receipt.pdf',size:24576,type:'application/pdf'}],color:'avatar-peach'}),
+  sample('newsletter','Community notebook','community@example.test','What should an inbox do better?','Hey Alex,\n\nA community email concept grows through useful feedback, contributions and honest testing.\n\nStars help show interest. A live beta also needs security, reliable delivery, abuse handling and a sustainable operating plan.\n\nThis fictional newsletter lets you try the local subscription organizer. Archiving it here does not unsubscribe from an external mailing list.',{category:'updates',subscription:true,color:'avatar-slate'}),
+  sample('languages','A world of words 🌍','languages@example.test','नमस्ते · হ্যালো · مرحبًا · 你好 👋🏽','Hello, world! 🌍\n\nनमस्ते! अपने शब्दों में लिखें। 💙\nহ্যালো! নিজের ভাষায় লিখুন। ✨\nمرحبًا! اكتب بلغتك. 🌿\nسلام! اپنی زبان میں لکھیں۔ ☕️\nHola, mundo. 👋🏽\nBonjour le monde. 🎉\n你好，世界！🌏\nこんにちは。🌸\n안녕하세요. 🚀\n\nEmoji sequences: 👨‍👩‍👧‍👦 · 🏳️‍🌈 · 🇮🇳 · 👍🏽. Exact appearance depends on your device.\n\nUnicode content support is separate from translation coverage or real international-address delivery.',{verified:true,color:'avatar-mint'}),
+  sample('membership','Sam Rivera','sam@example.test','A membership is not an identity check.','Hi Alex,\n\nThis fictional sender has a Plus membership but no verified identity. There is no verification badge.\n\nPayment changes styling only after verification. Identity checks in this demo are simulated; no identity documents or payments are accepted.',{plan:'plus',read:true,color:'avatar-slate'}),
+  sample('archive-sample','Project notes','notes@example.test','A thought worth keeping','This sample starts in Archive. Move it to a custom folder, apply a label, or send it to Trash and restore it. The model remembers the previous folder.',{folder:'archive',read:true,labels:['label-personal']}),
+  sample('spam-sample','Unknown sample sender','unknown@example.test','A fictional unwanted message','A harmless sample for the Spam view. Spam and Trash stay out of All Mail, Starred, label and search views outside those folders. Use Restore to return it to Inbox.',{folder:'spam',read:true}),
 ];
-
-const state = { folder: "inbox", selected: "welcome", query: "", verified: true, plan: "free", draftCounter: 0 };
-const $ = (selector) => document.querySelector(selector);
-const list = $("#message-list");
-const reader = $("#message-reader");
-const badgeDialog = $("#badge-dialog");
-const composeDialog = $("#compose-dialog");
-const aboutDialog = $("#about-dialog");
-const svgNS = "http://www.w3.org/2000/svg";
-let currentBadgeDetails = null;
-let lastTextTarget = $("#draft-body");
-let lastSelection = { start: 0, end: 0 };
-
-function localizedBadge(badgeState) {
-  return {
-    verification: t(badgeState.visible ? "verifiedSimulated" : "unverifiedSimulated"),
-    membership: t(badgeState.membership === "Plus (preview)" ? "plusMembership" : "freeMembership"),
-    explanation: t(badgeState.visible ? "badgeExplanationVerified" : "badgeExplanationUnverified"),
-  };
+let mailbox=createMailbox(seed,{folders:[],labels:[{id:'label-project',name:'Project'},{id:'label-personal',name:'Personal'}]});
+const state={folder:'inbox',selected:'welcome',query:'',category:'all',checked:new Set(),verified:true,plan:'free'};
+const settings={theme:'system',density:'comfortable',fullScreen:false,shortcuts:true,spellcheck:false,signature:'Best,\nAlex'};
+let counter=0,composeId=null,composeAttachments=[],composeLabels=[],formatting=normalizeFormatting(),plainMode=true,previousBody='',lastTextTarget=null,lastSelection={start:0,end:0},currentBadgeDetails=null;
+const $=selector=>document.querySelector(selector);
+const composeDialog=$('#compose-dialog'),utilityDialog=$('#utility-dialog'),badgeDialog=$('#badge-dialog');
+const element=(tag,text='',className='')=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
+const button=(label,callback,className='secondary-button')=>{const node=element('button',label,className);node.type='button';node.addEventListener('click',callback);return node;};
+const eng=text=>{const p=element('p',text);p.lang='en';return p;};
+const uid=prefix=>`${prefix}-${++counter}-${Date.now().toString(36)}`;
+const number=value=>new Intl.NumberFormat(getLocale()).format(value);
+const bytes=value=>{const size=Number(value)||0;return size>=1024*1024?`${(size/1024/1024).toFixed(1)} MB`:size>=1024?`${(size/1024).toFixed(1)} KB`:`${size} B`;};
+const dateText=value=>{try{return new Intl.DateTimeFormat(getLocale(),{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(value);}catch{return '';}};
+const messageById=id=>mailbox.messages.find(message=>message.id===id);
+const ownMessage=message=>['drafts','outbox','scheduled','sent'].includes(message.folder)||message.address===SELF;
+function announce(text, english = false) {
+  $('#live-status').textContent = text;
+  $('#live-status').lang = english ? 'en' : getLocale();
 }
 
-function svgElement(name, attributes) {
-  const element = document.createElementNS(svgNS, name);
-  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
-  return element;
+function panel(title, nodes = []) {
+  $('#utility-title').textContent = title;
+  $('#utility-title').lang = getLocale();
+  const content = $('#utility-content');
+  content.replaceChildren(...nodes);
+  content.lang = getLocale();
+  if (!utilityDialog.open) utilityDialog.showModal();
+  return content;
+}
+
+const closePanel = () => utilityDialog.close();
+
+function errorMessage(error) {
+  const messages = {
+    recipientMissing: 'Add at least one recipient in To, Cc or Bcc.',
+    recipientInvalid: 'Use bare email addresses, separated by commas. Display names and full RFC address syntax are not supported by this local preview.',
+    recipientDuplicate: 'A recipient appears more than once across To, Cc and Bcc. Remove duplicates before continuing.',
+    futureTimeRequired: 'Choose a future time.',
+    invalidTime: 'Choose a valid date and time.',
+    duplicateName: 'That name is already in use.',
+    invalidName: 'Enter a unique, non-empty name.',
+    sendWindowClosed: 'The undo-send window has closed. A Sent message cannot be recalled.',
+    cannotSnooze: 'This message cannot be snoozed in its current folder.',
+    messageNotDraft: 'Open this message as a draft first.',
+    draftRequired: 'This message is no longer a draft. Open it from its current folder.',
+    invalidRecipients: 'Review the recipient addresses before simulating this action.',
+    scheduleNotPending: 'This schedule has already completed or been cancelled.',
+    trashRequired: 'Move the selected messages to Trash before erasing them.',
+    invalidFolder: 'Choose an existing folder.',
+    cannotMoveDraft: 'Keep unfinished messages in Drafts; use labels, or move them to Trash or Spam. Cancel a pending send or schedule before editing.',
+    selectionMissing: 'Select at least one message.',
+  };
+  return messages[error.code] || `This local action could not be completed (${error.code || 'invalid action'}).`;
+}
+
+function act(action, {quiet = false} = {}) {
+  try {
+    mailbox = applyMailboxAction(mailbox, action);
+    render();
+    if (!quiet) announce(t('actionApplied'));
+    return true;
+  } catch (error) {
+    mailbox = processDueMessages(mailbox);
+    render();
+    panel(t('review'), [eng(errorMessage(error)), button(t('close'), closePanel)]);
+    return false;
+  }
+}
+
+function selectedIds() {
+  return [...state.checked];
+}
+
+function visibleMessages() {
+  return selectMessages(mailbox, {
+    folder: state.folder,
+    query: state.query,
+    category: state.category,
+    locale: getLocale(),
+  });
+}
+
+function folderName(id) {
+  if (id.startsWith('label:')) {
+    return mailbox.labels.find(item => item.id === id.slice(6))?.name || t('labels');
+  }
+  return mailbox.folders.find(item => item.id === id)?.name || t(id);
+}
+
+function navigate(folder) {
+  state.folder = folder;
+  state.query = '';
+  state.category = 'all';
+  state.checked.clear();
+  $('#search-input').value = '';
+  render();
+}
+
+function openMessage(id) {
+  state.selected = id;
+  mailbox = applyMailboxAction(mailbox, {type: 'read', ids: [id], value: true});
+  // Reading removes a message from Unread, but must not replace its open reader.
+  render({keepSelection: true});
 }
 
 function badgeIcon(variant) {
-  const icon = svgElement("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
-  icon.append(
-    svgElement("path", { class: "badge-shape", d: "M12 1.4 15.2 3.1 18.8 3.3 20.5 6.5 22.6 9.4 21.8 13 22 16.5 19 18.5 16.7 21.3 13.1 21.5 9.7 22.6 6.8 20.5 3.5 19 3.2 15.4 1.4 12.3 3 9 3.1 5.4 6.4 3.8 9.3 1.6Z" }),
-    svgElement("path", { class: "badge-check", d: "m7.2 12 3.1 3.2 6.5-7" }),
-  );
-  const wrapper = document.createElement("span");
-  wrapper.className = `verification-badge ${variant}`;
-  wrapper.setAttribute("aria-hidden", "true");
-  wrapper.append(icon);
-  return wrapper;
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const paths = [
+    ['badge-shape', 'M12 1.4 15.2 3.1 18.8 3.3 20.5 6.5 22.6 9.4 21.8 13 22 16.5 19 18.5 16.7 21.3 13.1 21.5 9.7 22.6 6.8 20.5 3.5 19 3.2 15.4 1.4 12.3 3 9 3.1 5.4 6.4 3.8 9.3 1.6Z'],
+    ['badge-check', 'm7.2 12 3.1 3.2 6.5-7'],
+  ];
+  for (const [className, d] of paths) {
+    const path = document.createElementNS(svgNS, 'path');
+    path.setAttribute('class', className);
+    path.setAttribute('d', d);
+    svg.append(path);
+  }
+  const span = element('span', '', `verification-badge ${variant}`);
+  span.setAttribute('aria-hidden', 'true');
+  span.append(svg);
+  return span;
 }
 
-function showBadgeDetails(name, badgeState) {
-  currentBadgeDetails = { name, badgeState };
-  const labels = localizedBadge(badgeState);
-  $("#badge-person").textContent = name;
-  $("#badge-verification").textContent = labels.verification;
-  $("#badge-membership").textContent = labels.membership;
-  $("#badge-explanation").textContent = labels.explanation;
+function showBadgeDetails(name, badge) {
+  currentBadgeDetails = {name, badge};
+  $('#badge-person').textContent = name;
+  $('#badge-verification').textContent = t(badge.visible ? 'verifiedSimulated' : 'unverifiedSimulated');
+  $('#badge-membership').textContent = t(badge.membership === 'Plus (preview)' ? 'plusMembership' : 'freeMembership');
+  $('#badge-explanation').textContent = t(badge.visible ? 'badgeExplanationVerified' : 'badgeExplanationUnverified');
   if (!badgeDialog.open) badgeDialog.showModal();
 }
 
 function badgeButton(person) {
-  const badgeState = getBadgeState(person);
-  if (!badgeState.visible) return document.createTextNode("");
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = `verification-badge ${badgeState.variant}`;
-  const labels = localizedBadge(badgeState);
-  button.setAttribute("aria-label", `${person.sender || "Alex Morgan"}: ${labels.verification}. ${labels.membership}. ${t("viewBadgeDetails")}.`);
-  button.title = `${labels.verification} · ${labels.membership}`;
-  button.append(badgeIcon(badgeState.variant).firstChild);
-  button.addEventListener("click", () => showBadgeDetails(person.sender || "Alex Morgan", badgeState));
-  return button;
+  const badge = getBadgeState(person);
+  if (!badge.visible) return document.createTextNode('');
+  const node = button('', () => showBadgeDetails(person.sender || 'Alex Morgan', badge), `verification-badge ${badge.variant}`);
+  node.append(badgeIcon(badge.variant).firstChild);
+  node.setAttribute('aria-label', `${person.sender || 'Alex Morgan'}: ${t('verifiedSimulated')}. ${t(badge.membership === 'Plus (preview)' ? 'plusMembership' : 'freeMembership')}. ${t('viewBadgeDetails')}.`);
+  return node;
 }
 
 function updateAccount() {
-  const badgeState = getBadgeState(state);
-  $("#account-badge").replaceChildren(badgeButton(state));
-  const preview = $("#status-preview-badge");
-  preview.replaceChildren();
-  if (badgeState.visible) preview.append(badgeIcon(badgeState.variant));
-  else {
-    const empty = document.createElement("span");
-    empty.className = "unverified-indicator";
-    empty.textContent = "○";
-    preview.append(empty);
-  }
-  $("#status-preview-text").textContent = t(badgeState.visible
-    ? (state.plan === "plus" ? "previewVerifiedPlus" : "previewVerifiedFree")
-    : "previewUnverified");
-  const labels = localizedBadge(badgeState);
-  $("#account-status").setAttribute("aria-label", `${t("accountDetails")}: ${labels.verification}, ${labels.membership}`);
+  const badge = getBadgeState(state);
+  $('#account-badge').replaceChildren(badgeButton(state));
+  const preview = badge.visible ? badgeIcon(badge.variant) : element('span', '○', 'unverified-indicator');
+  $('#status-preview-badge').replaceChildren(preview);
+  $('#status-preview-text').textContent = t(badge.visible ? (state.plan === 'plus' ? 'previewVerifiedPlus' : 'previewVerifiedFree') : 'previewUnverified');
+  $('#account-status').setAttribute('aria-label', t('accountDetails'));
 }
 
-function visibleMessages() {
-  return messages.filter((message) => {
-    const inFolder = state.folder === "starred" ? message.starred : message.folder === state.folder;
-    const haystack = `${message.sender} ${message.address} ${message.subject} ${message.snippet} ${message.paragraphs.join(" ")}`.normalize("NFC").toLocaleLowerCase(getLocale());
-    return inFolder && haystack.includes(state.query.normalize("NFC").toLocaleLowerCase(getLocale()).trim());
-  });
+const folderDefinitions = [
+  ['inbox', '▣'], ['unread', '●'], ['starred', '☆'], ['important', '◇'],
+  ['snoozed', '◷'], ['sent', '↗'], ['drafts', '▤'], ['outbox', '↑'],
+  ['scheduled', '◴'], ['all', '▥'], ['purchases', '▱'], ['archive', '▧'],
+  ['spam', '!'], ['trash', '⌫'],
+];
+
+function folderButton(id, symbol, label) {
+  const node = button('', () => navigate(id), `folder-button${state.folder === id ? ' active' : ''}`);
+  if (state.folder === id) node.setAttribute('aria-current', 'page');
+  const icon = element('span', symbol, 'folder-symbol');
+  icon.setAttribute('aria-hidden', 'true');
+  const title = element('span', label);
+  title.dir = 'auto';
+  const count = number(selectMessages(mailbox, {folder: id}).length);
+  node.append(icon, title, element('span', count, 'folder-count'));
+  return node;
 }
 
-function renderMessageList() {
+function renderNavigation() {
+  $('#folder-nav').replaceChildren(...folderDefinitions.map(([id, symbol]) => folderButton(id, symbol, t(id))));
+  $('#custom-folders').replaceChildren(...mailbox.folders.map(item => folderButton(item.id, '▱', item.name)));
+  $('#custom-labels').replaceChildren(...mailbox.labels.map(item => folderButton(`label:${item.id}`, '#', item.name)));
+}
+
+function renderList(keepSelection = false) {
   const visible = visibleMessages();
-  if (!visible.some((message) => message.id === state.selected)) state.selected = visible[0]?.id || null;
+  const ids = new Set(visible.map(message => message.id));
+  state.checked = new Set([...state.checked].filter(id => ids.has(id)));
+  if (!keepSelection && !ids.has(state.selected)) state.selected = visible[0]?.id || null;
+  $('#folder-title').textContent = folderName(state.folder);
+  $('#message-count').textContent = t('messageCount', {count: number(visible.length)});
+  $('#selected-count').textContent = state.checked.size ? t('selectionCount', {count: number(state.checked.size)}) : '';
+  const all = $('#select-all');
+  all.checked = visible.length > 0 && state.checked.size === visible.length;
+  all.indeterminate = state.checked.size > 0 && state.checked.size < visible.length;
+  all.disabled = !visible.length;
+  document.querySelectorAll('[data-bulk],#organize-button').forEach(node => node.disabled = !state.checked.size);
+  $('#undo-button').disabled = !mailbox.history.length;
+  document.querySelectorAll('[data-category]').forEach(node => node.setAttribute('aria-pressed', String(node.dataset.category === state.category)));
+  const list = $('#message-list');
   list.replaceChildren();
-  $("#folder-title").textContent = t(state.folder);
-  $("#message-count").textContent = t("messageCount", { count: new Intl.NumberFormat(getLocale()).format(visible.length) });
-  $("#inbox-count").textContent = messages.filter((message) => message.folder === "inbox").length;
-  $("#starred-count").textContent = messages.filter((message) => message.starred).length;
-  $("#draft-count").textContent = messages.filter((message) => message.folder === "drafts").length;
-  document.querySelectorAll(".folder-button").forEach((button) => {
-    const active = button.dataset.folder === state.folder;
-    button.classList.toggle("active", active);
-    if (active) button.setAttribute("aria-current", "page");
-    else button.removeAttribute("aria-current");
-  });
   if (!visible.length) {
-    const empty = document.createElement("div");
-    empty.className = "empty-state";
-    const heading = document.createElement("strong");
-    heading.textContent = t(state.query.trim() ? "emptySearch" : state.folder === "drafts" ? "emptyDrafts" : "emptyFolder");
-    const explanation = document.createElement("span");
-    explanation.textContent = t(state.query.trim() ? "emptySearchHelp" : state.folder === "drafts" ? "emptyDraftsHelp" : "emptyStarsHelp");
-    empty.append(heading, explanation);
+    const empty = element('div', '', 'empty-state');
+    empty.append(element('strong', t(state.query ? 'emptySearch' : 'emptyFolder')), element('span', t(state.query ? 'emptySearchHelp' : 'emptyReaderHelp')));
     list.append(empty);
+    return;
   }
   for (const message of visible) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `message-item${message.id === state.selected ? " selected" : ""}`;
-    button.setAttribute("aria-pressed", String(message.id === state.selected));
-    button.setAttribute("aria-label", `${message.folder === "drafts" ? t("draftSender") : message.sender}: ${message.subject}${message.starred ? `, ${t("starredSuffix")}` : ""}`);
-    const head = document.createElement("span");
-    head.className = "message-item-head";
-    const sender = document.createElement("span");
-    sender.className = "message-item-sender";
-    sender.dir = "auto";
-    sender.textContent = message.folder === "drafts" ? t("toAddress", { address: message.address }) : message.sender;
-    head.append(sender);
-    const badgeState = getBadgeState(message);
-    if (badgeState.visible && message.folder !== "drafts") {
-      const badge = badgeIcon(badgeState.variant);
-      badge.classList.add("is-small");
-      head.append(badge);
-    }
-    if (message.starred) {
-      const star = document.createElement("span");
-      star.className = "message-item-star";
-      star.textContent = "★";
-      star.setAttribute("aria-hidden", "true");
-      head.append(star);
-    }
-    const date = document.createElement("span");
-    date.className = "message-item-date";
-    date.textContent = message.folder === "drafts" ? t("justNow") : message.date;
-    head.append(date);
-    const subject = document.createElement("span");
-    subject.className = "message-item-subject";
-    subject.dir = "auto";
-    subject.textContent = message.subject;
-    const snippet = document.createElement("span");
-    snippet.className = "message-item-snippet";
-    snippet.dir = "auto";
-    snippet.textContent = message.snippet;
-    button.append(head, subject, snippet);
-    button.addEventListener("click", () => {
-      state.selected = message.id;
-      renderMessageList();
-      renderReader();
-      list.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    const row = element('div', '', `message-row${message.id === state.selected ? ' selected' : ''}${!message.read ? ' unread' : ''}`);
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.checked = state.checked.has(message.id);
+    check.className = 'message-checkbox';
+    check.setAttribute('aria-label', `${t('select')}: ${message.subject || t('noSubject')}`);
+    check.addEventListener('change', () => {
+      check.checked ? state.checked.add(message.id) : state.checked.delete(message.id);
+      renderList(true);
     });
-    list.append(button);
+    const item = button('', () => openMessage(message.id), 'message-item');
+    item.setAttribute('aria-pressed', String(message.id === state.selected));
+    const head = element('span', '', 'message-item-head');
+    const senderName = ownMessage(message) ? t('toAddress', {address: message.to.join(', ') || '—'}) : message.sender;
+    const sender = element('span', senderName, 'message-item-sender');
+    sender.dir = 'auto';
+    head.append(sender);
+    const badge = getBadgeState(message);
+    if (badge.visible && !ownMessage(message)) {
+      const icon = badgeIcon(badge.variant);
+      icon.classList.add('is-small');
+      head.append(icon);
+    }
+    if (message.starred) head.append(element('span', '★', 'message-item-star'));
+    if (message.important) head.append(element('span', '◆', 'message-item-star'));
+    head.append(element('span', dateText(message.sentAt || message.createdAt), 'message-item-date'));
+    const subject = element('span', message.subject || t('noSubject'), 'message-item-subject');
+    subject.dir = 'auto';
+    const snippet = element('span', `${message.attachments.length ? '⌕ ' : ''}${message.body.replace(/\s+/gu, ' ')}`, 'message-item-snippet');
+    snippet.dir = 'auto';
+    item.append(head, subject, snippet);
+    row.append(check, item);
+    list.append(row);
+  }
+}
+
+function renderFormatted(container, text, format) {
+  const fmt = normalizeFormatting(format);
+  container.replaceChildren();
+  container.className = `formatted-body fmt-font-${fmt.font} fmt-size-${fmt.size} fmt-color-${fmt.color} fmt-align-${fmt.alignment} fmt-indent-${fmt.indent}`;
+  container.dir = 'auto';
+  const segments = formattedSegments(text, fmt);
+  const lines = text.split('\n');
+  let offset = 0;
+  const parent = fmt.list === 'none' ? container : element(fmt.list === 'number' ? 'ol' : 'ul');
+  if (parent !== container) container.append(parent);
+  for (const line of lines) {
+    const paragraph = element(fmt.list === 'none' ? 'p' : 'li');
+    paragraph.dir = 'auto';
+    for (const segment of segments) {
+      const start = Math.max(offset, segment.start);
+      const end = Math.min(offset + line.length, segment.end);
+      if (end <= start) continue;
+      let span = element('span', text.slice(start, end));
+      for (const mark of segment.marks) {
+        if (mark.type === 'link') {
+          const link = element('a');
+          link.href = safeLink(mark.value);
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.append(span);
+          span = link;
+        } else {
+          const wrapper = element('span', '', `fmt-${mark.type}`);
+          wrapper.append(span);
+          span = wrapper;
+        }
+      }
+      paragraph.append(span);
+    }
+    if (!line.length) paragraph.append(document.createTextNode('\u200b'));
+    parent.append(paragraph);
+    offset += line.length + 1;
+  }
+}
+
+function renderAttachmentRows(container, attachments, onRemove = null) {
+  container.replaceChildren();
+  for (const item of attachments) {
+    const row = element('div', '', 'attachment-row');
+    const icon = element('span', '⌕');
+    icon.setAttribute('aria-hidden', 'true');
+    const info = element('div');
+    const name = element('strong', item.name || 'unnamed');
+    name.dir = 'auto';
+    const detail = element('small', `${bytes(item.size)} · ${t('metadataOnly')}`);
+    info.append(name, detail);
+    row.append(icon, info);
+    if (onRemove) row.append(button(t('remove'), () => onRemove(item.id), ''));
+    container.append(row);
   }
 }
 
 function renderReader() {
-  const message = messages.find((item) => item.id === state.selected);
-  const body = $("#message-text");
-  body.replaceChildren();
-  reader.classList.toggle("empty-reader", !message);
+  const message = messageById(state.selected);
+  const reader = $('#message-reader');
+  reader.classList.toggle('empty-reader', !message);
+  for (const selector of ['#message-text', '#reader-attachments', '#reader-labels', '#reader-actions', '#recipient-content']) {
+    $(selector).replaceChildren();
+  }
+  $('#reader-time').hidden = true;
   if (!message) {
-    $("#message-subject").textContent = t("emptyReader");
-    const p = document.createElement("p");
-    p.textContent = t("emptyReaderHelp");
-    body.append(p);
+    $('#message-subject').textContent = t('emptyReader');
+    $('#message-text').append(element('p', t('emptyReaderHelp')));
     return;
   }
-  $("#reader-category").textContent = message.folder === "drafts" ? t("draftCategory") : message.category;
-  $("#message-subject").textContent = message.subject;
-  $("#sender-avatar").textContent = message.initials;
-  $("#sender-avatar").className = `avatar ${message.color}`;
-  $("#sender-name").textContent = message.folder === "drafts" ? t("draftSender") : message.sender;
-  $("#sender-address").textContent = message.folder === "drafts" ? t("toAddress", { address: message.address }) : message.address;
-  $("#sender-badge").replaceChildren(message.folder === "drafts" ? document.createTextNode("") : badgeButton(message));
-  $("#message-date").textContent = message.folder === "drafts" ? t("justNow") : message.date;
-  $("#star-message").setAttribute("aria-pressed", String(message.starred));
-  $("#star-message").setAttribute("aria-label", t(message.starred ? "unstarMessage" : "starMessage"));
-  $("#star-message").textContent = message.starred ? "★" : "☆";
-  message.paragraphs.forEach((paragraph, index) => {
-    const p = document.createElement("p");
-    p.dir = "auto";
-    p.textContent = paragraph;
-    if (index === message.paragraphs.length - 1 && message.folder !== "drafts") p.className = "signature";
-    body.append(p);
-  });
-  const footnote = $("#message-footnote");
-  const square = document.createElement("span");
-  square.className = "tiny-square";
-  square.setAttribute("aria-hidden", "true");
-  footnote.replaceChildren(square, document.createTextNode(t(message.folder === "drafts" ? "draftFootnote" : "sampleFootnote")));
-}
-
-function render() { renderMessageList(); renderReader(); }
-function announce(text) { $("#live-status").textContent = text; }
-
-$("#verification-select").addEventListener("change", (event) => {
-  state.verified = event.target.value === "verified";
-  updateAccount();
-  announce(t(state.verified ? "statusVerified" : "statusUnverified"));
-});
-$("#plan-select").addEventListener("change", (event) => {
-  state.plan = event.target.value;
-  updateAccount();
-  announce(t(state.verified ? (state.plan === "plus" ? "statusPlus" : "statusFree") : "statusNoBadge"));
-});
-$("#account-status").addEventListener("click", () => showBadgeDetails(`Alex Morgan · ${t("demoAccount")}`, getBadgeState(state)));
-$("#search-input").addEventListener("input", (event) => { state.query = event.target.value; render(); });
-document.querySelectorAll(".folder-button").forEach((button) => button.addEventListener("click", () => {
-  state.folder = button.dataset.folder;
-  state.query = "";
-  $("#search-input").value = "";
-  render();
-}));
-$("#star-message").addEventListener("click", () => {
-  const message = messages.find((item) => item.id === state.selected);
-  if (!message) return;
-  message.starred = !message.starred;
-  announce(t(message.starred ? "statusStarred" : "statusUnstarred"));
-  render();
-});
-$("#compose-button").addEventListener("click", () => { composeDialog.showModal(); $("#draft-recipient").focus(); });
-$("#about-button").addEventListener("click", () => aboutDialog.showModal());
-document.querySelectorAll("[data-close-dialog]").forEach((button) => button.addEventListener("click", () => document.getElementById(button.dataset.closeDialog).close()));
-$("#compose-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const form = event.currentTarget;
-  if (!form.reportValidity()) return;
-  const address = $("#draft-recipient").value;
-  const subject = $("#draft-subject").value;
-  const content = $("#draft-body").value;
-  if (!address.trim() || !subject.trim() || !content.trim()) { announce(t("statusMissing")); return; }
-  const id = `draft-${++state.draftCounter}`;
-  messages.unshift({
-    id, sender: "You · local demo draft", initials: "A", color: "",
-    date: "Just now", category: "DRAFT · NOT SENT", verified: false, plan: "free", starred: false,
-    folder: "drafts", ...buildDemoDraft({ recipient: address, subject, body: content }),
-  });
-  state.folder = "drafts";
-  state.selected = id;
-  state.query = "";
-  $("#search-input").value = "";
-  form.reset();
-  lastTextTarget = $("#draft-body");
-  lastSelection = { start: 0, end: 0 };
-  $("#emoji-panel").hidden = true;
-  $("#emoji-toggle").setAttribute("aria-expanded", "false");
-  composeDialog.close();
-  render();
-  announce(t("statusSaved"));
-});
-
-// Each label describes a real Unicode sequence. The picker is entirely local;
-// Unicode emoji names are English in this initial preview and marked lang=en.
-const emojiChoices = [
-  ["😊", "Smiling face"], ["👋🏽", "Waving hand, medium skin tone"], ["💙", "Blue heart"],
-  ["✨", "Sparkles"], ["🙏", "Folded hands"], ["👍🏽", "Thumbs up, medium skin tone"],
-  ["🎉", "Party popper"], ["🚀", "Rocket"], ["🌍", "Globe showing Europe and Africa"],
-  ["❤️", "Red heart"], ["👏🏽", "Clapping hands, medium skin tone"], ["👨‍👩‍👧‍👦", "Family: man, woman, girl, boy"],
-  ["🇮🇳", "Flag: India"], ["🏳️‍🌈", "Rainbow flag"], ["☕️", "Hot beverage"],
-  ["🌿", "Herb"], ["🐱", "Cat face"], ["🔥", "Fire"], ["✅", "Check mark button"],
-  ["🌸", "Cherry blossom"], ["🙂", "Slightly smiling face"], ["🌏", "Globe showing Asia and Australia"],
-  ["🤝", "Handshake"], ["💡", "Light bulb"],
-];
-for (const [emoji, label] of emojiChoices) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "emoji-option";
-  button.textContent = emoji;
-  button.lang = "en";
-  button.setAttribute("aria-label", label);
-  button.title = label;
-  button.addEventListener("click", () => {
-    const inserted = insertTextAtSelection(lastTextTarget.value, emoji, lastSelection.start, lastSelection.end);
-    lastTextTarget.value = inserted.text;
-    lastTextTarget.focus();
-    lastTextTarget.setSelectionRange(inserted.selectionStart, inserted.selectionEnd);
-    lastSelection = { start: inserted.selectionStart, end: inserted.selectionEnd };
-    announce(t("emojiInserted"));
-  });
-  $("#emoji-grid").append(button);
-}
-for (const input of [$("#draft-subject"), $("#draft-body")]) {
-  for (const eventName of ["focus", "select", "keyup", "click", "input", "blur"]) {
-    input.addEventListener(eventName, () => {
-      lastTextTarget = input;
-      lastSelection = { start: input.selectionStart ?? input.value.length, end: input.selectionEnd ?? input.value.length };
+  $('#reader-category').textContent = `${folderName(message.folder)} · ${t(message.category)}`;
+  $('#message-subject').textContent = message.subject || t('noSubject');
+  $('#sender-avatar').textContent = message.initials || 'A';
+  $('#sender-avatar').className = `avatar ${message.color || ''}`;
+  $('#sender-name').textContent = ownMessage(message) ? t('you') : message.sender;
+  $('#sender-address').textContent = message.address || SELF;
+  $('#sender-badge').replaceChildren(ownMessage(message) ? document.createTextNode('') : badgeButton(message));
+  $('#message-date').textContent = dateText(message.sentAt || message.createdAt);
+  for (const [type, field] of [['To', 'to'], ['Cc', 'cc'], ['Bcc', 'bcc']]) {
+    if (field === 'bcc' && !ownMessage(message)) continue;
+    if (message[field].length) {
+      const line = element('p', `${type}: ${message[field].join(', ')}`);
+      line.dir = 'auto';
+      $('#recipient-content').append(line);
+    }
+  }
+  $('#recipient-details').hidden = !$('#recipient-content').childNodes.length;
+  $('#star-message').textContent = message.starred ? '★' : '☆';
+  $('#star-message').setAttribute('aria-pressed', String(message.starred));
+  $('#star-message').setAttribute('aria-label', t(message.starred ? 'unstarMessage' : 'starMessage'));
+  $('#important-message').textContent = message.important ? '◆' : '◇';
+  $('#important-message').setAttribute('aria-pressed', String(message.important));
+  $('#important-message').setAttribute('aria-label', t('important'));
+  for (const id of message.labels) {
+    const label = mailbox.labels.find(item => item.id === id);
+    if (label) $('#reader-labels').append(element('span', label.name, 'chip'));
+  }
+  renderFormatted($('#message-text'), message.body, message.formatting);
+  $('#message-text').classList.add('message-text');
+  renderAttachmentRows($('#reader-attachments'), message.attachments);
+  const actions = $('#reader-actions');
+  const add = (label, callback) => actions.append(button(t(label), callback, ''));
+  if (message.folder === 'drafts') {
+    add('editDraft', () => openCompose(message));
+  } else if (message.folder === 'outbox') {
+    add('cancelSend', () => {
+      if (act({type: 'cancel-send', ids: [message.id]})) navigate('drafts');
     });
+  } else if (message.folder === 'scheduled') {
+    add('editSchedule', () => {
+      if (act({type: 'cancel-schedule', ids: [message.id]})) openCompose(messageById(message.id));
+    });
+  } else if (message.folder === 'trash') {
+    add('restore', () => act({type: 'restore', ids: [message.id]}));
+    add('deleteForever', () => confirmErase([message.id]));
+  } else {
+    for (const [label, mode] of [['reply', 'reply'], ['replyAll', 'reply-all'], ['forward', 'forward']]) {
+      add(label, () => openCompose(null, replyDraft(message, {mode, selfAddress: SELF})));
+    }
+    if (message.folder === 'snoozed') add('unsnooze', () => act({type: 'unsnooze', ids: [message.id]}));
+    else if (!['spam', 'sent'].includes(message.folder)) add('snooze', () => timePanel('snooze', [message.id]));
+    if (message.folder === 'spam') add('restore', () => act({type: 'restore', ids: [message.id]}));
+  }
+  add('print', () => printMessage(message));
+  const at = message.pendingUntil || message.scheduledAt || message.snoozeUntil;
+  if (at) {
+    $('#reader-time').hidden = false;
+    $('#reader-time').lang = 'en';
+    $('#reader-time').textContent = message.folder === 'outbox'
+      ? `Simulated send is waiting until ${dateText(at)}. Use Cancel send before then. No email will leave this tab.`
+      : `${message.folder === 'snoozed' ? 'Returns to its previous folder' : 'Simulates sending'} at ${dateText(at)}. This tab must remain open; refreshing cancels all timers.`;
+  }
+  $('#message-footnote').textContent = t(ownMessage(message) ? 'localMessageFootnote' : 'sampleFootnote');
+}
+
+function render({keepSelection = false} = {}) {
+  renderNavigation();
+  renderList(keepSelection);
+  renderReader();
+}
+
+function readComposer() {
+  return {
+    id: composeId,
+    to: $('#draft-recipient').value,
+    cc: $('#draft-cc').value,
+    bcc: $('#draft-bcc').value,
+    subject: $('#draft-subject').value,
+    body: $('#draft-body').value,
+    attachments: composeAttachments,
+    labels: composeLabels,
+    formatting: plainMode ? normalizeFormatting() : formatting,
+    plainText: plainMode,
+    category: messageById(composeId)?.category || 'primary',
+  };
+}
+
+function saveCurrentDraft() {
+  if (!composeId) return false;
+  try {
+    mailbox = applyMailboxAction(mailbox, {
+      type: 'upsert-draft', id: composeId, draft: readComposer(), history: false,
+    });
+    $('#draft-save-status').textContent = t('draftAutosaved');
+    $('#draft-save-status').lang = getLocale();
+    render();
+    return true;
+  } catch (error) {
+    $('#draft-save-status').textContent = errorMessage(error);
+    $('#draft-save-status').lang = 'en';
+    return false;
   }
 }
-$("#emoji-toggle").addEventListener("click", () => {
-  const panel = $("#emoji-panel");
-  panel.hidden = !panel.hidden;
-  $("#emoji-toggle").setAttribute("aria-expanded", String(!panel.hidden));
-  if (!panel.hidden) $("#emoji-grid button").focus();
+
+function syncFormatUI() {
+  for (const key of ['font', 'size', 'color', 'alignment', 'list']) $(`#format-${key}`).value = formatting[key];
+  $('#plain-mode').checked = plainMode;
+  $('#format-toolbar').hidden = plainMode;
+  $('#format-hint').hidden = plainMode;
+  $('#preview-panel').hidden = plainMode;
+  if (!plainMode) renderFormatted($('#draft-preview'), $('#draft-body').value, formatting);
+}
+
+function renderComposeAttachments() {
+  renderAttachmentRows($('#compose-attachments'), composeAttachments, id => {
+    composeAttachments = composeAttachments.filter(item => item.id !== id);
+    renderComposeAttachments();
+    saveCurrentDraft();
+  });
+  if (composeAttachments.length) {
+    const note = eng('Only filenames, sizes and types are kept. File contents are not read, uploaded, scanned or attached to real mail. Photos are metadata only; inline photo preview is planned.');
+    note.className = 'muted';
+    $('#compose-attachments').append(note);
+  }
+  $('#compose-labels').replaceChildren(...composeLabels.flatMap(id => {
+    const label = mailbox.labels.find(item => item.id === id);
+    return label ? [element('span', label.name, 'chip')] : [];
+  }));
+}
+
+function openCompose(existing = null, prefill = {}) {
+  if (composeId && composeDialog.open && !saveCurrentDraft()) return;
+  const draft = existing || prefill;
+  composeId = existing?.id || uid('draft');
+  const recipientText = key => draft.recipientInput?.[key] ?? (Array.isArray(draft[key]) ? draft[key].join(', ') : draft[key] || '');
+  $('#draft-recipient').value = recipientText('to');
+  $('#draft-cc').value = recipientText('cc');
+  $('#draft-bcc').value = recipientText('bcc');
+  $('#draft-subject').value = draft.subject || '';
+  $('#draft-body').value = draft.body || '';
+  previousBody = $('#draft-body').value;
+  composeAttachments = structuredClone(draft.attachments || []);
+  composeLabels = [...(draft.labels || [])];
+  formatting = normalizeFormatting(draft.formatting);
+  plainMode = draft.plainText !== false;
+  $('#extra-recipients').hidden = !($('#draft-cc').value || $('#draft-bcc').value);
+  $('#cc-toggle').setAttribute('aria-expanded', String(!$('#extra-recipients').hidden));
+  $('#emoji-panel').hidden = true;
+  $('#emoji-toggle').setAttribute('aria-expanded', 'false');
+  composeDialog.classList.toggle('is-fullscreen', settings.fullScreen);
+  $('#expand-compose').setAttribute('aria-pressed', String(settings.fullScreen));
+  $('#resume-draft').hidden = true;
+  $('#draft-body').spellcheck = settings.spellcheck;
+  $('#draft-subject').spellcheck = settings.spellcheck;
+  syncFormatUI();
+  renderComposeAttachments();
+  lastTextTarget = $('#draft-body');
+  lastSelection = {start: previousBody.length, end: previousBody.length};
+  saveCurrentDraft();
+  if (!composeDialog.open) composeDialog.showModal();
+  $('#draft-recipient').focus();
+}
+
+function clearComposerBuffer() {
+  // The saved draft lives in the mailbox model. Release redundant editor copies
+  // when closing it, and never retain a minimized draft after explicit erasure.
+  composeId = null;
+  composeAttachments = [];
+  composeLabels = [];
+  formatting = normalizeFormatting();
+  plainMode = true;
+  previousBody = '';
+  lastTextTarget = null;
+  lastSelection = {start: 0, end: 0};
+  for (const id of ['draft-recipient', 'draft-cc', 'draft-bcc', 'draft-subject', 'draft-body']) {
+    document.getElementById(id).value = '';
+  }
+  for (const id of ['compose-attachments', 'compose-labels', 'draft-preview']) {
+    document.getElementById(id).replaceChildren();
+  }
+  $('#resume-draft').hidden = true;
+  $('#draft-save-status').textContent = t('sessionOnly');
+}
+
+function closeComposer(minimize = false) {
+  if (!composeId || !saveCurrentDraft()) return;
+  composeDialog.close();
+  $('#resume-draft').hidden = !minimize;
+  if (!minimize) {
+    const id = composeId;
+    clearComposerBuffer();
+    navigate('drafts');
+    state.selected = id;
+    render();
+    announce(t('draftAutosaved'));
+  }
+}
+
+function discardDraft() {
+  const id = composeId;
+  if (!id) return;
+  panel(t('discard'), [
+    eng('Move this local draft to Trash? You can restore it or use Undo before refreshing.'),
+    button(t('discard'), () => {
+      closePanel();
+      if (act({type: 'move', ids: [id], folder: 'trash'})) {
+        composeDialog.close();
+        clearComposerBuffer();
+        navigate('trash');
+      }
+    }),
+    button(t('cancel'), closePanel),
+  ]);
+}
+
+const warningText = {
+  subjectEmpty: 'The subject is empty.',
+  bodyEmpty: 'The message body is empty.',
+  attachmentMissing: 'The message mentions an attachment, but none is selected. This reminder checks common English attachment words only.',
+  manyVisibleRecipients: 'More than five visible recipients. Consider Bcc if their addresses should remain private.',
+};
+
+function reviewDraft(onContinue) {
+  if (!saveCurrentDraft()) return;
+  const validation = validateDraft(readComposer());
+  if (validation.errors.length) {
+    panel(t('review'), [
+      ...validation.errors.map(code => eng(errorMessage({code}))),
+      button(t('backToDraft'), closePanel),
+    ]);
+    return;
+  }
+  const content = element('div', '', 'utility-stack');
+  content.append(eng('Review the recipients before simulating this action. Nothing is delivered to a real mailbox.'));
+  for (const field of ['to', 'cc', 'bcc']) {
+    if (!validation.recipients[field].length) continue;
+    const paragraph = eng(`${field.toUpperCase()}: ${validation.recipients[field].join(', ')}`);
+    paragraph.dir = 'auto';
+    content.append(paragraph);
+  }
+  for (const code of validation.warnings) {
+    const paragraph = eng(warningText[code] || code);
+    paragraph.className = 'notice';
+    content.append(paragraph);
+  }
+  content.append(
+    button(t('continueDemo'), () => { closePanel(); onContinue(); }, 'primary-button'),
+    button(t('backToDraft'), closePanel),
+  );
+  panel(t('review'), [content]);
+}
+
+function sendDraft() {
+  reviewDraft(() => {
+    const id = composeId;
+    if (!act({type: 'send', ids: [id], delayMs: SEND_DELAY_MS})) return;
+    composeDialog.close();
+      clearComposerBuffer();
+    navigate('outbox');
+    state.selected = id;
+    render();
+    announce(t('sendQueued'));
+  });
+}
+
+function dateInputValue(time) {
+  const date = new Date(time);
+  const pad = value => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function timePanel(mode, ids) {
+  const form = element('form', '', 'utility-stack');
+  form.append(eng(mode === 'schedule'
+    ? 'Choose when to simulate sending. This tab must remain open; refreshing erases schedules. Real server scheduling is not implemented.'
+    : 'Choose when this message returns to its previous folder. This tab must remain open; refreshing erases snoozes.'));
+  const label = element('label', t('localTime'));
+  const input = document.createElement('input');
+  input.type = 'datetime-local';
+  input.required = true;
+  input.value = dateInputValue(Date.now() + 60 * 60_000);
+  input.min = dateInputValue(Date.now() + 60_000);
+  label.append(input);
+  const error = element('p', '', 'error-text');
+  error.lang = 'en';
+  const submit = element('button', t(mode === 'schedule' ? 'schedule' : 'snooze'), 'primary-button');
+  submit.type = 'submit';
+  form.append(label, eng(`Time zone: ${Intl.DateTimeFormat().resolvedOptions().timeZone || 'device local time'}.`), error, submit);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const at = new Date(input.value).getTime();
+    if (!Number.isFinite(at) || at <= Date.now()) {
+      error.textContent = 'Choose a valid future time.';
+      return;
+    }
+    try {
+      mailbox = applyMailboxAction(mailbox, {type: mode, ids, at});
+      closePanel();
+      if (mode === 'schedule') {
+        composeDialog.close();
+        clearComposerBuffer();
+      }
+      navigate(mode === 'schedule' ? 'scheduled' : 'snoozed');
+      state.selected = ids[0];
+      render();
+      announce(t('actionApplied'));
+    } catch (err) {
+      error.textContent = errorMessage(err);
+    }
+  });
+  panel(t(mode === 'schedule' ? 'schedule' : 'snooze'), [form]);
+}
+
+function confirmErase(ids) {
+  panel(t('deleteForever'), [
+    eng('Erase these local messages and clear the current undo history? This cannot be undone in this session.'),
+    button(t('deleteForever'), () => {
+      closePanel();
+      if (act({type: 'delete-permanently', ids}) && ids.includes(composeId)) {
+        clearComposerBuffer();
+      }
+    }, 'danger-button'),
+    button(t('cancel'), closePanel),
+  ]);
+}
+
+function organize(ids, composeOnly = false) {
+  if (!ids.length) return;
+  const stack = element('div', '', 'utility-stack');
+  if (!composeOnly) {
+    const label = element('label', t('moveTo'));
+    const select = document.createElement('select');
+    const options = [
+      {id: 'inbox', name: t('inbox')}, {id: 'archive', name: t('archive')},
+      {id: 'spam', name: t('spam')}, {id: 'trash', name: t('trash')}, ...mailbox.folders,
+    ];
+    for (const item of options) {
+      const option = element('option', item.name);
+      option.value = item.id;
+      select.append(option);
+    }
+    label.append(select);
+    stack.append(label, button(t('moveTo'), () => {
+      if (act({type: 'move', ids, folder: select.value})) closePanel();
+    }));
+  }
+  stack.append(element('h3', t('labels')));
+  for (const label of mailbox.labels) {
+    const row = element('label', '', 'check-label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = composeOnly ? composeLabels.includes(label.id) : ids.every(id => messageById(id)?.labels.includes(label.id));
+    input.addEventListener('change', () => {
+      if (composeOnly) {
+        composeLabels = input.checked ? [...new Set([...composeLabels, label.id])] : composeLabels.filter(id => id !== label.id);
+        renderComposeAttachments();
+        saveCurrentDraft();
+      } else {
+        act({type: 'label', ids, labelId: label.id, value: input.checked});
+      }
+    });
+    row.append(input, document.createTextNode(label.name));
+    stack.append(row);
+  }
+  if (!mailbox.labels.length) stack.append(eng('Create a label in the sidebar first.'));
+  if (!composeOnly) {
+    stack.append(element('h3', t('more')));
+    const categoryLabel = element('label', t('category'));
+    const categorySelect = document.createElement('select');
+    for (const category of ['primary', 'updates', 'purchases']) {
+      const option = element('option', t(category));
+      option.value = category;
+      categorySelect.append(option);
+    }
+    categoryLabel.append(categorySelect);
+    stack.append(
+      categoryLabel,
+      button(t('applyCategory'), () => {
+        if (act({type: 'category', ids, value: categorySelect.value})) closePanel();
+      }),
+      button(t('starred'), () => {
+        if (act({type: 'star', ids, value: true})) closePanel();
+      }),
+      button(t('important'), () => {
+        if (act({type: 'important', ids, value: true})) closePanel();
+      }),
+    );
+  }
+  stack.append(button(t('close'), closePanel));
+  panel(t(composeOnly ? 'labels' : 'organize'), [stack]);
+}
+
+function newNamedItem(kind) {
+  const form = element('form', '', 'utility-stack');
+  const label = element('label', t('name'));
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.required = true;
+  input.maxLength = 60;
+  input.dir = 'auto';
+  input.autocomplete = 'off';
+  label.append(input);
+  const error = element('p', '', 'error-text');
+  error.lang = 'en';
+  const submit = element('button', t('create'), 'primary-button');
+  submit.type = 'submit';
+  form.append(label, error, submit);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    try {
+      mailbox = applyMailboxAction(mailbox, {type: `create-${kind}`, id: uid(kind), name: input.value});
+      closePanel();
+      render();
+      announce(t('actionApplied'));
+    } catch (err) {
+      error.textContent = errorMessage(err);
+    }
+  });
+  panel(t(kind === 'folder' ? 'newFolder' : 'newLabel'), [form]);
+  input.focus();
+}
+
+function manageNamedItems() {
+  const nodes = [eng('Folders hold messages in one location. Labels can be applied to many messages without moving them. Deleting a custom folder moves its messages to Inbox; deleting a label keeps its messages.')];
+  for (const [kind, items] of [['folder', mailbox.folders], ['label', mailbox.labels]]) {
+    nodes.push(element('h3', t(kind === 'folder' ? 'folders' : 'labels')));
+    for (const item of items) {
+      const row = element('div', '', 'utility-row');
+      row.append(element('span', item.name), button(t('remove'), () => {
+        if (!act({type: `delete-${kind}`, id: item.id})) return;
+        if (state.folder === item.id || state.folder === `label:${item.id}`) navigate('inbox');
+        manageNamedItems();
+      }, ''));
+      nodes.push(row);
+    }
+  }
+  nodes.push(button(t('newFolder'), () => newNamedItem('folder')), button(t('newLabel'), () => newNamedItem('label')));
+  panel(t('manageLabels'), nodes);
+}
+
+function printMessage(message) {
+  const area = $('#print-area');
+  area.replaceChildren();
+  area.append(element('h1', message.subject || t('noSubject')));
+  const metadata = `TMail — Trust Email · LOCAL DEMO\n${message.address || SELF}\nTo: ${(message.to || []).join(', ')}${message.cc?.length ? '\nCc: ' + message.cc.join(', ') : ''}`;
+  const meta = element('p', metadata, 'print-meta');
+  meta.dir = 'auto';
+  area.append(meta);
+  const body = element('div');
+  renderFormatted(body, message.body, message.formatting);
+  area.append(body);
+  if (message.attachments?.length) {
+    area.append(eng(`Attachment metadata only: ${message.attachments.map(item => `${item.name} (${bytes(item.size)})`).join(', ')}`));
+  }
+  area.append(eng('Local simulation. No real email has been sent.'));
+  window.print();
+}
+
+function showSettings() {
+  const form = element('div', '', 'utility-stack');
+  form.append(eng('Settings stay in this tab and reset on refresh. There is no account or persistent settings service.'));
+  function selectSetting(key, labelKey, choices, onChange) {
+    const label = element('label', t(labelKey));
+    const select = document.createElement('select');
+    for (const [value, textKey] of choices) {
+      const option = element('option', t(textKey));
+      option.value = value;
+      select.append(option);
+    }
+    select.value = settings[key];
+    select.addEventListener('change', () => {
+      settings[key] = select.value;
+      onChange(select.value);
+    });
+    label.append(select);
+    form.append(label);
+  }
+  function toggleSetting(key, labelKey, onChange = () => {}) {
+    const label = element('label', '', 'check-label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.checked = settings[key];
+    input.addEventListener('change', () => {
+      settings[key] = input.checked;
+      onChange(input.checked);
+    });
+    label.append(input, document.createTextNode(t(labelKey)));
+    form.append(label);
+  }
+  selectSetting('theme', 'theme', [['system', 'system'], ['light', 'light'], ['dark', 'dark']], value => document.body.dataset.theme = value);
+  selectSetting('density', 'density', [['comfortable', 'comfortable'], ['compact', 'compact']], value => document.body.dataset.density = value);
+  toggleSetting('fullScreen', 'defaultFullscreen');
+  toggleSetting('shortcuts', 'enableShortcuts');
+  toggleSetting('spellcheck', 'spellcheck', value => {
+    $('#draft-body').spellcheck = value;
+    $('#draft-subject').spellcheck = value;
+  });
+  const spelling = eng("Spelling assistance is off by default. It uses your browser’s spelling settings; enhanced services may send text to its provider. Browser extensions and keyboard apps have separate settings.");
+  spelling.className = 'notice';
+  form.append(spelling);
+  const signatureLabel = element('label', t('signature'));
+  const signature = document.createElement('textarea');
+  signature.value = settings.signature;
+  signature.rows = 3;
+  signature.spellcheck = false;
+  signature.dir = 'auto';
+  signature.addEventListener('input', () => settings.signature = signature.value);
+  signatureLabel.append(signature);
+  form.append(signatureLabel, button(t('close'), closePanel));
+  panel(t('settings'), [form]);
+}
+
+function showAttachments() {
+  const nodes = [eng('Browse sample and selected file metadata. No file bytes are read, stored, scanned, uploaded or available for download. This view also includes metadata in Spam and Trash until erased.')];
+  for (const message of mailbox.messages) {
+    if (!message.attachments.length) continue;
+    const header = button(message.subject || t('noSubject'), () => {
+      closePanel();
+      navigate(message.folder);
+      state.selected = message.id;
+      render();
+    }, 'text-button');
+    const rows = element('div', '', 'attachment-list');
+    renderAttachmentRows(rows, message.attachments);
+    nodes.push(header, rows);
+  }
+  if (nodes.length === 1) nodes.push(eng('No attachment metadata in this session.'));
+  panel(t('attachments'), nodes);
+}
+
+function showStorage() {
+  const serialized = JSON.stringify({messages: mailbox.messages, folders: mailbox.folders, labels: mailbox.labels});
+  const textBytes = new TextEncoder().encode(serialized).length;
+  const references = mailbox.messages.flatMap(message => message.attachments);
+  const referencedBytes = references.reduce((sum, file) => sum + file.size, 0);
+  const nodes = [
+    eng(`Current mailbox data: approximately ${bytes(textBytes)} of UTF-8 serialized text and metadata.`),
+    eng(`Selected or sample file sizes: ${bytes(referencedBytes)} across ${references.length} metadata entries. These file bytes are not loaded or stored by TMail.`),
+    eng('This is a session data estimate, not an account quota or browser memory measurement. It excludes the JavaScript runtime, undo snapshots, UI and browser overhead. Refreshing discards all demo state.'),
+    eng('Use Trash to restore or erase local messages. A production quota, encrypted storage and retention controls require the future email service.'),
+    button(t('trash'), () => { closePanel(); navigate('trash'); }),
+  ];
+  panel(t('storage'), nodes);
+}
+
+function showSubscriptions() {
+  const nodes = [eng('A local organizer for fictional newsletters. Archive moves existing sample messages only. It does not unsubscribe, contact senders or create a real mail filtering rule. Standards-based unsubscribe and persistent rules are planned.')];
+  const senders = [...new Set(mailbox.messages.filter(message => message.subscription).map(message => message.address))];
+  for (const address of senders) {
+    const row = element('div', '', 'utility-row');
+    const ids = mailbox.messages.filter(message => message.address === address && !['spam', 'trash', 'archive'].includes(message.folder)).map(message => message.id);
+    const archive = button(t('archive'), () => {
+      if (act({type: 'move', ids, folder: 'archive'})) showSubscriptions();
+    }, '');
+    archive.disabled = !ids.length;
+    row.append(element('span', address), archive);
+    nodes.push(row);
+  }
+  panel(t('subscriptions'), nodes);
+}
+
+function showPlanned() {
+  const list = element('ul');
+  list.lang = 'en';
+  for (const text of [
+    'Cloud Drive: account linking and explicit access controls are not implemented.',
+    'Protected or confidential delivery: no encryption or expiring secure-link service is implemented. Expiry cannot prevent a recipient copying content.',
+    'Meeting availability: calendar permissions, event creation and time-zone conflict handling are planned.',
+    'Inline photos: the current picker retains metadata only. Safe image rendering and real attachment delivery are planned.',
+    'Real send/receive, background scheduling, unsubscribe requests, mail import, recovery and identity checks require a reviewed backend.',
+  ]) list.append(element('li', text));
+  panel(t('plannedFeatures'), [eng('These screenshot features are part of the product roadmap. They are not active services in this prototype.'), list, button(t('settings'), showSettings)]);
+}
+
+function showHelp() {
+  const list = element('ul');
+  list.lang = 'en';
+  for (const text of [
+    'Compose a fictional message, save it, reopen it from Drafts, then simulate sending. Outbox offers a 10-second cancel window. Sent is only a simulation.',
+    'Select messages for bulk read/unread, archive, spam, trash, folder and label actions. Undo reverses the most recent eligible action. Permanent erasure clears undo history.',
+    'Scheduled send and snooze are evaluated while this tab is open. Refreshing or closing it erases them. Timers are not a production scheduling service.',
+    'Rich mode uses a plain text editor plus a safe formatting preview. Select words for text marks; font, size, color, alignment and lists affect the entire body.',
+    'Unicode text and emoji are supported. Eight language previews cover core labels; detailed new help and some status explanations remain in English. Message content is not translated.',
+    'No private email, phone numbers, passwords or identity documents are needed. Please keep feedback and GitHub issues free of personal data.',
+  ]) list.append(element('li', text));
+  const shortcuts = element('ul');
+  shortcuts.lang = 'en';
+  for (const [key, text] of [['C', 'Compose a new demo draft'], ['/', 'Focus search'], ['?', 'Open help'], ['S', 'Star or unstar the selected message'], ['Esc', 'Close a dialog; closing the composer saves its draft']]) {
+    const item = element('li');
+    item.append(element('kbd', key), document.createTextNode(` — ${text}`));
+    shortcuts.append(item);
+  }
+  panel(t('help'), [list, element('h3', t('keyboardShortcuts')), eng('Character shortcuts can be turned off in Settings. They do not run while typing, using an input method or interacting with a dialog.'), shortcuts, button(t('plannedFeatures'), showPlanned)]);
+}
+
+function showAbout() {
+  const nodes = [
+    eng('TMail — Trust Email is an early open-source email concept. This working local prototype demonstrates organization, composition and transparent badge styling.'),
+    eng('All sample senders and messages are fictional. No accounts, real email delivery, identity checks, payments or audited encryption are implemented.'),
+    eng('The code makes no outbound content requests. Static assets are served locally. Clicking the GitHub feedback link or a link you add opens that external site; browser and operating-system services have their own privacy settings.'),
+    eng('Public source makes the work inspectable. A live service also needs security, privacy, deliverability, abuse handling and operating readiness. Stars and feedback show interest; they are not safety evidence.'),
+    button(t('plannedFeatures'), showPlanned),
+  ];
+  panel(t('about'), nodes);
+}
+
+function addFiles(input) {
+  const metadata = Array.from(input.files || []).map(file => ({id: uid('attachment'), name: file.name, size: file.size, type: file.type}));
+  input.value = ''; // Release FileList handles; the demo retains metadata only.
+  composeAttachments.push(...metadata);
+  renderComposeAttachments();
+  saveCurrentDraft();
+}
+
+function insertAtCursor(text) {
+  const target = lastTextTarget || $('#draft-body');
+  const before = target.value;
+  const result = insertTextAtSelection(before, text, lastSelection.start, lastSelection.end);
+  target.value = result.text;
+  if (target.id === 'draft-body') {
+    formatting = rebaseFormatting(before, result.text, formatting);
+    previousBody = result.text;
+  }
+  target.focus();
+  target.setSelectionRange(result.selectionStart, result.selectionEnd);
+  lastSelection = {start: result.selectionStart, end: result.selectionEnd};
+  syncFormatUI();
+  saveCurrentDraft();
+}
+
+function insertLink() {
+  if (lastTextTarget?.id !== 'draft-body' || lastSelection.start === lastSelection.end) {
+    panel(t('link'), [eng('Select words in the message body, then choose Link.'), button(t('close'), closePanel)]);
+    return;
+  }
+  const selection = {...lastSelection};
+  const form = element('form', '', 'utility-stack');
+  const label = element('label', 'URL (https:// or http://)');
+  label.lang = 'en';
+  const input = document.createElement('input');
+  input.type = 'url';
+  input.placeholder = 'https://example.test';
+  input.required = true;
+  input.spellcheck = false;
+  label.append(input);
+  const error = element('p', '', 'error-text');
+  error.lang = 'en';
+  const submit = element('button', t('add'), 'primary-button');
+  submit.type = 'submit';
+  form.append(label, error, submit);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!safeLink(input.value)) {
+      error.textContent = 'Use an HTTP or HTTPS URL without embedded credentials. Other URL schemes are not supported.';
+      return;
+    }
+    formatting = addFormatMark($('#draft-body').value, formatting, {...selection, type: 'link', value: input.value});
+    closePanel();
+    syncFormatUI();
+    saveCurrentDraft();
+  });
+  panel(t('link'), [form]);
+  input.focus();
+}
+
+$('#verification-select').addEventListener('change', event => {
+  state.verified = event.target.value === 'verified';
+  updateAccount();
+  announce(t(state.verified ? 'statusVerified' : 'statusUnverified'));
+});
+$('#plan-select').addEventListener('change', event => {
+  state.plan = event.target.value;
+  updateAccount();
+  announce(t(state.verified ? (state.plan === 'plus' ? 'statusPlus' : 'statusFree') : 'statusNoBadge'));
+});
+$('#account-status').addEventListener('click', () => showBadgeDetails(`Alex Morgan · ${t('demoAccount')}`, getBadgeState(state)));
+$('#search-input').addEventListener('input', event => {
+  state.query = event.target.value;
+  state.checked.clear();
+  render();
+});
+document.querySelectorAll('[data-category]').forEach(node => node.addEventListener('click', () => {
+  state.category = node.dataset.category;
+  state.checked.clear();
+  render();
+}));
+$('#select-all').addEventListener('change', event => {
+  state.checked = new Set(event.target.checked ? visibleMessages().map(message => message.id) : []);
+  renderList(true);
+});
+document.querySelectorAll('[data-bulk]').forEach(node => node.addEventListener('click', () => {
+  const action = node.dataset.bulk;
+  const ids = selectedIds();
+  if (action === 'read' || action === 'unread') act({type: 'read', ids, value: action === 'read'});
+  else if (action === 'restore') act({type: 'restore', ids});
+  else act({type: 'move', ids, folder: action});
+}));
+$('#organize-button').addEventListener('click', () => organize(selectedIds()));
+$('#undo-button').addEventListener('click', () => {
+  const now = Date.now();
+  mailbox = processDueMessages(mailbox, now);
+  const canUndo = mailbox.history.length > 0;
+  if (canUndo) mailbox = undoMailbox(mailbox, now);
+  render();
+  if (canUndo) announce(t('undone'));
+  else announce('No eligible action remains to undo. Completed simulated sends cannot be recalled.', true);
+});
+$('#refresh-button').addEventListener('click', () => {
+  mailbox = processDueMessages(mailbox);
+  render();
+  announce(t('viewRefreshed'));
+});
+$('#star-message').addEventListener('click', () => {
+  const message = messageById(state.selected);
+  if (message) act({type: 'star', ids: [message.id], value: !message.starred});
+});
+$('#important-message').addEventListener('click', () => {
+  const message = messageById(state.selected);
+  if (message) act({type: 'important', ids: [message.id], value: !message.important});
+});
+$('#new-folder').addEventListener('click', () => newNamedItem('folder'));
+$('#new-label').addEventListener('click', () => newNamedItem('label'));
+$('#manage-labels').addEventListener('click', manageNamedItems);
+$('#settings-button').addEventListener('click', showSettings);
+$('#about-button').addEventListener('click', showAbout);
+$('#attachments-button').addEventListener('click', showAttachments);
+$('#subscriptions-button').addEventListener('click', showSubscriptions);
+$('#storage-button').addEventListener('click', showStorage);
+$('#help-button').addEventListener('click', showHelp);
+document.querySelectorAll('[data-close-dialog]').forEach(node => node.addEventListener('click', () => document.getElementById(node.dataset.closeDialog).close()));
+
+$('#compose-button').addEventListener('click', () => openCompose());
+$('#minimize-compose').addEventListener('click', () => closeComposer(true));
+$('#close-compose').addEventListener('click', () => closeComposer());
+$('#save-draft').addEventListener('click', () => closeComposer());
+composeDialog.addEventListener('cancel', event => {
+  event.preventDefault();
+  closeComposer();
+});
+$('#expand-compose').addEventListener('click', () => {
+  const expanded = composeDialog.classList.toggle('is-fullscreen');
+  $('#expand-compose').setAttribute('aria-pressed', String(expanded));
+});
+$('#resume-draft').addEventListener('click', () => {
+  const draft = messageById(composeId);
+  if (draft?.folder === 'drafts') openCompose(draft);
+  else {
+    clearComposerBuffer();
+    announce('This draft was moved or erased. Find it in its current folder.', true);
+  }
+});
+$('#discard-draft').addEventListener('click', discardDraft);
+$('#cc-toggle').addEventListener('click', () => {
+  $('#extra-recipients').hidden = !$('#extra-recipients').hidden;
+  $('#cc-toggle').setAttribute('aria-expanded', String(!$('#extra-recipients').hidden));
+});
+$('#compose-form').addEventListener('submit', event => {
+  event.preventDefault();
+  sendDraft();
+});
+$('#schedule-draft').addEventListener('click', () => reviewDraft(() => timePanel('schedule', [composeId])));
+$('#compose-label').addEventListener('click', () => {
+  saveCurrentDraft();
+  organize([composeId], true);
+});
+$('#print-draft').addEventListener('click', () => {
+  if (saveCurrentDraft()) printMessage(messageById(composeId));
+});
+$('#compose-more').addEventListener('click', showPlanned);
+$('#attachment-input').addEventListener('change', event => addFiles(event.target));
+$('#photo-input').addEventListener('change', event => addFiles(event.target));
+$('#insert-signature').addEventListener('click', () => {
+  lastTextTarget = $('#draft-body');
+  lastSelection = {start: lastTextTarget.value.length, end: lastTextTarget.value.length};
+  insertAtCursor(`\n\n${settings.signature}`);
+});
+for (const input of [$('#draft-recipient'), $('#draft-cc'), $('#draft-bcc'), $('#draft-subject'), $('#draft-body')]) {
+  input.addEventListener('input', () => {
+    if (input.id === 'draft-body') {
+      formatting = rebaseFormatting(previousBody, input.value, formatting);
+      previousBody = input.value;
+      syncFormatUI();
+    }
+    saveCurrentDraft();
+  });
+}
+for (const input of [$('#draft-subject'), $('#draft-body')]) {
+  for (const event of ['focus', 'select', 'keyup', 'click', 'input', 'blur']) input.addEventListener(event, () => {
+    lastTextTarget = input;
+    lastSelection = {start: input.selectionStart ?? input.value.length, end: input.selectionEnd ?? input.value.length};
+  });
+}
+$('#plain-mode').addEventListener('change', event => {
+  if (event.target.checked && !plainMode) {
+    event.target.checked = false;
+    panel(t('plainText'), [eng('Switch to plain text and clear the formatting preview? Your words, emoji and attachments stay unchanged.'), button(t('continueDemo'), () => {
+      plainMode = true;
+      formatting = normalizeFormatting();
+      closePanel();
+      syncFormatUI();
+      saveCurrentDraft();
+    }, 'primary-button'), button(t('cancel'), closePanel)]);
+  } else {
+    plainMode = event.target.checked;
+    syncFormatUI();
+    saveCurrentDraft();
+  }
+});
+for (const key of ['font', 'size', 'color', 'alignment', 'list']) $(`#format-${key}`).addEventListener('change', event => {
+  formatting = normalizeFormatting({...formatting, [key]: event.target.value});
+  syncFormatUI();
+  saveCurrentDraft();
+});
+document.querySelectorAll('[data-format-mark]').forEach(node => node.addEventListener('click', () => {
+  if (lastTextTarget?.id !== 'draft-body' || lastSelection.start === lastSelection.end) {
+    panel(t('review'), [eng('Select the words you want to format in the message body first.'), button(t('close'), closePanel)]);
+    return;
+  }
+  formatting = addFormatMark($('#draft-body').value, formatting, {...lastSelection, type: node.dataset.formatMark});
+  syncFormatUI();
+  saveCurrentDraft();
+}));
+$('#insert-link').addEventListener('click', insertLink);
+$('#indent-more').addEventListener('click', () => {
+  formatting = normalizeFormatting({...formatting, indent: formatting.indent + 1});
+  syncFormatUI();
+  saveCurrentDraft();
+});
+$('#indent-less').addEventListener('click', () => {
+  formatting = normalizeFormatting({...formatting, indent: formatting.indent - 1});
+  syncFormatUI();
+  saveCurrentDraft();
+});
+$('#clear-format').addEventListener('click', () => {
+  formatting = normalizeFormatting();
+  syncFormatUI();
+  saveCurrentDraft();
 });
 
+const emojiChoices = [
+  ['😊', 'Smiling face'], ['👋🏽', 'Waving hand, medium skin tone'], ['💙', 'Blue heart'],
+  ['✨', 'Sparkles'], ['🙏', 'Folded hands'], ['👍🏽', 'Thumbs up, medium skin tone'],
+  ['🎉', 'Party popper'], ['🚀', 'Rocket'], ['🌍', 'Globe showing Europe and Africa'],
+  ['❤️', 'Red heart'], ['👏🏽', 'Clapping hands, medium skin tone'], ['👨‍👩‍👧‍👦', 'Family: man, woman, girl, boy'],
+  ['🇮🇳', 'Flag: India'], ['🏳️‍🌈', 'Rainbow flag'], ['☕️', 'Hot beverage'],
+  ['🌿', 'Herb'], ['🐱', 'Cat face'], ['🔥', 'Fire'], ['✅', 'Check mark button'],
+  ['🌸', 'Cherry blossom'], ['🙂', 'Slightly smiling face'], ['🌏', 'Globe showing Asia and Australia'],
+  ['🤝', 'Handshake'], ['💡', 'Light bulb'],
+];
+for (const [emoji, label] of emojiChoices) {
+  const node = button(emoji, () => { insertAtCursor(emoji); announce(t('emojiInserted')); }, 'emoji-option');
+  node.lang = 'en';
+  node.title = label;
+  node.setAttribute('aria-label', label);
+  $('#emoji-grid').append(node);
+}
+$('#emoji-toggle').addEventListener('click', () => {
+  $('#emoji-panel').hidden = !$('#emoji-panel').hidden;
+  $('#emoji-toggle').setAttribute('aria-expanded', String(!$('#emoji-panel').hidden));
+  if (!$('#emoji-panel').hidden) $('#emoji-grid button').focus();
+});
 for (const locale of localeOptions) {
-  const option = document.createElement("option");
+  const option = element('option', locale.name);
   option.value = locale.code;
-  option.textContent = locale.name;
   option.lang = locale.code;
   option.dir = locale.dir;
-  $("#language-select").append(option);
+  $('#language-select').append(option);
 }
-$("#language-select").addEventListener("change", (event) => {
+$('#language-select').addEventListener('change', event => {
   setLocale(event.target.value);
   applyTranslations();
   updateAccount();
   render();
-  if (badgeDialog.open && currentBadgeDetails) showBadgeDetails(currentBadgeDetails.name, currentBadgeDetails.badgeState);
-  announce(t("languageStatus"));
+  if (composeId) {
+    syncFormatUI();
+    renderComposeAttachments();
+  }
+  if (badgeDialog.open && currentBadgeDetails) showBadgeDetails(currentBadgeDetails.name, currentBadgeDetails.badge);
+  announce(t('languageStatus'));
 });
-setLocale("en");
-$("#language-select").value = getLocale();
+document.addEventListener('keydown', event => {
+  if (!settings.shortcuts || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+  const target = event.target;
+  if (target.closest?.('input,textarea,select,button,a,[contenteditable="true"],[role="textbox"]')) return;
+  const key = event.key.toLowerCase();
+  if (key === 'c') { event.preventDefault(); openCompose(); }
+  else if (key === '/') { event.preventDefault(); $('#search-input').focus(); }
+  else if (key === '?') { event.preventDefault(); showHelp(); }
+  else if (key === 's') { event.preventDefault(); $('#star-message').click(); }
+});
+setInterval(() => {
+  const next = processDueMessages(mailbox);
+  if (next === mailbox) return;
+  mailbox = next;
+  render();
+  announce(t('timersUpdated'));
+}, 1000);
+window.addEventListener('afterprint', () => $('#print-area').replaceChildren());
+setLocale('en');
+$('#language-select').value = getLocale();
 applyTranslations();
 updateAccount();
 render();
-announce(t("defaultStatus"));
+announce(t('defaultStatus'));

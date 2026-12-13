@@ -11,7 +11,7 @@ let server;
 let port;
 
 before(async () => {
-  temporaryDirectory = await mkdtemp(join(tmpdir(), "open-verified-mail-test-"));
+  temporaryDirectory = await mkdtemp(join(tmpdir(), "tmail-test-"));
   const demo = join(temporaryDirectory, "demo");
   await mkdir(demo);
   await writeFile(join(demo, "index.html"), "<!doctype html><title>Local test preview</title>");
@@ -20,6 +20,8 @@ before(async () => {
   await writeFile(join(demo, "i18n.js"), "export const text = 'नमस्ते 🌍';");
   await writeFile(join(demo, "locales.js"), "export const languages = ['en', 'hi', 'ar'];");
   await writeFile(join(demo, "text.js"), "export const sample = '👩🏽‍💻';");
+  await writeFile(join(demo, "mailbox.js"), "export const transport = false;");
+  await writeFile(join(demo, "formatting.js"), "export const rawHtml = false;");
   await writeFile(join(demo, "secret.txt"), "NEVER_EXPOSE_THIS");
   await writeFile(join(temporaryDirectory, "private.txt"), "NEVER_EXPOSE_THIS");
   await symlink(join(temporaryDirectory, "private.txt"), join(demo, "icon.svg"));
@@ -81,7 +83,7 @@ test("serves supported scripts and style assets, without reflecting query conten
   const stylesheet = await request("/styles.css");
   assert.equal(stylesheet.status, 200);
   assert.match(stylesheet.headers["content-type"], /^text\/css/);
-  for (const path of ["/i18n.js", "/locales.js", "/text.js"]) {
+  for (const path of ["/i18n.js", "/locales.js", "/text.js", "/mailbox.js", "/formatting.js"]) {
     const module = await request(path);
     assert.equal(module.status, 200);
     assert.match(module.headers["content-type"], /^text\/javascript/);
@@ -106,7 +108,7 @@ test("repository files, dotfiles, arbitrary demo files and traversal paths stay 
     const response = await request(path);
     assert.equal(response.status, 404, path);
     assert.doesNotMatch(response.body, /NEVER_EXPOSE_THIS/);
-    assert.doesNotMatch(response.body, /open-verified-mail-test-/);
+    assert.doesNotMatch(response.body, /tmail-test-/);
   }
 });
 

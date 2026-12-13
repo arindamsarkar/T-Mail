@@ -32,6 +32,16 @@ test("supported locale tags resolve exactly, regional tags use their base langua
   assert.equal(resolveLocale("  hi-IN  "), "hi");
 });
 
+test("every translated message preserves the English interpolation placeholders", () => {
+  const placeholders = (value) => [...value.matchAll(/\{([A-Za-z0-9_]+)\}/g)]
+    .map((match) => match[1]).sort();
+  for (const [locale, pack] of Object.entries(localeMessages)) {
+    for (const [key, value] of Object.entries(pack)) {
+      assert.deepEqual(placeholders(value), placeholders(localeMessages.en[key]), `${locale}.${key}`);
+    }
+  }
+});
+
 test("unsupported or malformed locale inputs fall back to English", () => {
   for (const value of ["ja", "ta-IN", "not a locale", "__proto__", "en_US", "", null, undefined, 42, [], {}]) {
     assert.equal(resolveLocale(value), "en");
